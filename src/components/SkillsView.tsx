@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import type { FaceAsset, FaceImage, ModelTag, PairingAsset, SkillAsset } from '../types/vault';
+import { getSkillFileName, splitFilePath } from '../lib/storage';
 import { PortraitImage } from './PortraitImage';
 import { ConfirmDialog } from './ConfirmDialog';
 
@@ -23,6 +24,7 @@ interface SkillsViewProps {
   onSaveSkill: (
     input: Omit<SkillAsset, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }
   ) => Promise<SkillAsset>;
+  onRenameSkillFile: (skillId: string, newStem: string) => Promise<boolean>;
   onToggleFavorite: (skillId: string) => void;
   onDeleteSkill: (skillId: string) => void;
   onAddCategory: (name: string) => void;
@@ -56,6 +58,7 @@ export function SkillsView({
   initialSkillId,
   getImageUrl,
   onSaveSkill,
+  onRenameSkillFile,
   onToggleFavorite,
   onDeleteSkill,
   onAddCategory,
@@ -73,6 +76,9 @@ export function SkillsView({
   const [addingCat, setAddingCat] = useState(false);
   const [newCatName, setNewCatName] = useState('');
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [renamingFile, setRenamingFile] = useState(false);
+  const [fileNameDraft, setFileNameDraft] = useState('');
+  const [savingFileName, setSavingFileName] = useState(false);
 
   // Editor form state
   const [draftName, setDraftName] = useState('');
@@ -89,8 +95,14 @@ export function SkillsView({
       setSelectedId(initialSkillId);
       setCreatingNew(false);
       setEditing(false);
+      setRenamingFile(false);
     }
   }, [initialSkillId]);
+
+  useEffect(() => {
+    setRenamingFile(false);
+    setFileNameDraft('');
+  }, [selectedId]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -133,6 +145,7 @@ export function SkillsView({
   const startCreate = () => {
     setCreatingNew(true);
     setEditing(true);
+    setRenamingFile(false);
     setFormError('');
     setDraftName('');
     setDraftCategory(
@@ -150,6 +163,7 @@ export function SkillsView({
   const startEdit = (skill: SkillAsset) => {
     setCreatingNew(false);
     setEditing(true);
+    setRenamingFile(false);
     setFormError('');
     setDraftName(skill.name);
     setDraftCategory(skill.category);
@@ -158,6 +172,36 @@ export function SkillsView({
     setDraftContent(skill.content);
     setDraftNotes(skill.notes);
     setDraftFavorite(skill.favorite);
+  };
+
+  const selectedFileName = selectedSkill ? getSkillFileName(selectedSkill) : '';
+  const selectedFileParts = selectedFileName
+    ? splitFilePath(selectedFileName)
+    : { dir: '', stem: '', ext: '.md' };
+
+  const startRenameFile = () => {
+    if (!selectedSkill) return;
+    setFileNameDraft(splitFilePath(getSkillFileName(selectedSkill)).stem);
+    setRenamingFile(true);
+  };
+
+  const cancelRenameFile = () => {
+    setRenamingFile(false);
+    setFileNameDraft('');
+  };
+
+  const submitRenameFile = async () => {
+    if (!selectedSkill || savingFileName) return;
+    setSavingFileName(true);
+    try {
+      const ok = await onRenameSkillFile(selectedSkill.id, fileNameDraft);
+      if (ok) {
+        setRenamingFile(false);
+        setFileNameDraft('');
+      }
+    } finally {
+      setSavingFileName(false);
+    }
   };
 
   const handleSave = async () => {
@@ -570,6 +614,76 @@ export function SkillsView({
                       <>
                         <span aria-hidden="true">·</span>
                         <span>{selectedSkill.tags.join(' / ')}</span>
+                      </>
+                    )}
+                  </div>
+
+                  {/* Skill filename + inline rename */}
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-[#71717A]">
+                    <span className="shrink-0">文件名：</span>
+                    {renamingFile ? (
+                      <form
+                        className="flex min-w-0 items-center gap-1"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          void submitRenameFile();
+                        }}
+                      >
+                        <div className="flex min-w-0 items-center rounded-md border border-[#18181B] bg-white px-2 py-0.5 font-mono text-[11px] text-[#18181B]">
+                          <input
+                            type="text"
+                            value={fileNameDraft}
+                            onChange={(e) => setFileNameDraft(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Escape') {
+                                e.stopPropagation();
+                                cancelRenameFile();
+                              }
+                            }}
+                            aria-label="新 Skill 文件名"
+                            autoFocus
+                            disabled={savingFileName}
+                            className="h-5 w-40 min-w-[80px] bg-transparent font-mono text-[11px] text-[#18181B] focus:outline-none sm:w-52"
+                          />
+                          <span className="shrink-0 text-[#71717A]">
+                            {selectedFileParts.ext || '.md'}
+                          </span>
+                        </div>
+                        <button
+                          type="submit"
+                          disabled={savingFileName}
+                          aria-label="确认重命名文件"
+                          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#18181B] text-white transition-colors hover:bg-[#27272A] disabled:opacity-50"
+                        >
+                          <Check className="h-3 w-3" strokeWidth={2} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={cancelRenameFile}
+                          disabled={savingFileName}
+                          aria-label="取消重命名文件"
+                          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[#E4E4E7] bg-white text-[#71717A] transition-colors hover:text-[#18181B]"
+                        >
+                          <X className="h-3 w-3" strokeWidth={2} />
+                        </button>
+                      </form>
+                    ) : (
+                      <>
+                        <span
+                          className="truncate font-mono text-[11px] text-[#52525B]"
+                          title={selectedFileName}
+                        >
+                          {selectedFileName}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={startRenameFile}
+                          aria-label="重命名 Skill 文件"
+                          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-[#71717A] transition-colors hover:bg-[#F4F4F5] hover:text-[#18181B]"
+                        >
+                          <Pencil className="h-3 w-3" strokeWidth={1.75} />
+                          重命名文件
+                        </button>
                       </>
                     )}
                   </div>

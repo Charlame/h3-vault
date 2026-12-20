@@ -44,6 +44,8 @@ export interface FaceAsset {
 
 export interface SkillAsset {
   id: string;
+  /** Optional filename inside skills/ directory, e.g. "north-window.md" */
+  fileName?: string;
   name: string;
   category: string;
   model: ModelTag;

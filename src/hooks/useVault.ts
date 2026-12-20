@@ -17,6 +17,7 @@ import {
   exportVaultZip,
   getBlobFromIdb,
   getExtension,
+  getSkillFileName,
   importFromFileList,
   importVaultBackupFile,
   isImageFileName,
@@ -34,6 +35,7 @@ import {
   saveBlobToIdb,
   saveDirHandleToIdb,
   saveManifestToIdb,
+  splitFilePath,
   triggerDownloadBlob,
   uid,
   verifyDirPermission,
@@ -853,6 +855,7 @@ export function useVault() {
       const existing = manifest.skills.find((s) => s.id === skillId);
       const nextSkill: SkillAsset = {
         id: skillId,
+        fileName: input.fileName || existing?.fileName,
         name: input.name.trim(),
         category: input.category.trim() || '工作流模板',
         model: input.model,
@@ -904,7 +907,7 @@ export function useVault() {
       if (!target) return;
       const dir = dirHandleRef.current;
       if (dir && (await verifyDirPermission(dir, false).catch(() => false))) {
-        await removeSkillFromDirectory(dir, skillId).catch(() => {});
+        await removeSkillFromDirectory(dir, getSkillFileName(target)).catch(() => {});
       }
       const nextSkills = manifest.skills.filter((s) => s.id !== skillId);
       const nextPairings = manifest.pairings
@@ -920,6 +923,140 @@ export function useVault() {
         pairings: nextPairings,
       });
       showToast(`已删除「${target.name}」`);
+    },
+    [manifest, persistManifest, showToast]
+  );
+
+  const renameFaceImageFile = useCallback(
+    async (faceId: string, imageId: string, rawNewStem: string): Promise<boolean> => {
+      const face = manifest.faces.find((f) => f.id === faceId);
+      const img = face?.images.find((i) => i.id === imageId);
+      if (!face || !img) return false;
+
+      const { dir: subDir, stem: oldStem, ext } = splitFilePath(img.fileName);
+      const cleanedStem = sanitizeFileName(rawNewStem, '');
+      if (!cleanedStem) {
+        showToast('文件名不能为空或仅包含非法字符', 'error');
+        return false;
+      }
+      if (cleanedStem === oldStem) {
+        return true;
+      }
+
+      const nextFileName = `${subDir}${cleanedStem}${ext}`;
+      const conflict = manifest.faces.some((f) =>
+        f.images.some(
+          (other) =>
+            other.id !== img.id &&
+            other.fileName.replace(/\\/g, '/').toLowerCase() === nextFileName.toLowerCase()
+        )
+      );
+      if (conflict) {
+        showToast(`已存在同名文件「${nextFileName}」`, 'error');
+        return false;
+      }
+
+      const dirHandle = dirHandleRef.current;
+      const canWriteDir = dirHandle
+        ? await verifyDirPermission(dirHandle, false).catch(() => false)
+        : false;
+
+      if (canWriteDir && dirHandle) {
+        try {
+          const blob = await getBlobForImage(img);
+          if (!blob) {
+            showToast('未读取到原图片文件，重命名已取消', 'error');
+            return false;
+          }
+          await writeImageToDirectory(dirHandle, nextFileName, blob);
+          await removeImageFromDirectory(dirHandle, img.fileName);
+        } catch {
+          showToast('修改本地图片文件名失败', 'error');
+          return false;
+        }
+      }
+
+      const now = new Date().toISOString();
+      const nextFaces = manifest.faces.map((f) =>
+        f.id === faceId
+          ? {
+              ...f,
+              images: f.images.map((i) =>
+                i.id === imageId ? { ...i, fileName: nextFileName } : i
+              ),
+              updatedAt: now,
+            }
+          : f
+      );
+
+      await persistManifest({ ...manifest, isSample: false, faces: nextFaces });
+      showToast(
+        canWriteDir
+          ? `已重命名本地文件为「${nextFileName}」`
+          : `已修改文件名为「${nextFileName}」`
+      );
+      return true;
+    },
+    [getBlobForImage, manifest, persistManifest, showToast]
+  );
+
+  const renameSkillFile = useCallback(
+    async (skillId: string, rawNewStem: string): Promise<boolean> => {
+      const skill = manifest.skills.find((s) => s.id === skillId);
+      if (!skill) return false;
+
+      const oldFileName = getSkillFileName(skill);
+      const { stem: oldStem, ext } = splitFilePath(oldFileName);
+      const safeExt = ext || '.md';
+      const cleanedStem = sanitizeFileName(rawNewStem, '');
+      if (!cleanedStem) {
+        showToast('文件名不能为空或仅包含非法字符', 'error');
+        return false;
+      }
+      if (cleanedStem === oldStem) {
+        return true;
+      }
+
+      const nextFileName = `${cleanedStem}${safeExt}`;
+      const conflict = manifest.skills.some(
+        (other) =>
+          other.id !== skill.id &&
+          getSkillFileName(other).toLowerCase() === nextFileName.toLowerCase()
+      );
+      if (conflict) {
+        showToast(`已存在同名 Skill 文件「${nextFileName}」`, 'error');
+        return false;
+      }
+
+      const nextSkill: SkillAsset = {
+        ...skill,
+        fileName: nextFileName,
+        updatedAt: new Date().toISOString(),
+      };
+
+      const dirHandle = dirHandleRef.current;
+      const canWriteDir = dirHandle
+        ? await verifyDirPermission(dirHandle, false).catch(() => false)
+        : false;
+
+      if (canWriteDir && dirHandle) {
+        try {
+          await writeSkillToDirectory(dirHandle, nextSkill);
+          await removeSkillFromDirectory(dirHandle, oldFileName);
+        } catch {
+          showToast('修改本地 Skill 文件名失败', 'error');
+          return false;
+        }
+      }
+
+      const nextSkills = manifest.skills.map((s) => (s.id === skillId ? nextSkill : s));
+      await persistManifest({ ...manifest, isSample: false, skills: nextSkills });
+      showToast(
+        canWriteDir
+          ? `已重命名本地文件为「${nextFileName}」`
+          : `已修改文件名为「${nextFileName}」`
+      );
+      return true;
     },
     [manifest, persistManifest, showToast]
   );
@@ -1144,9 +1281,11 @@ export function useVault() {
     addRefImageToFace,
     setFaceCoverImage,
     removeFaceImage,
+    renameFaceImageFile,
     toggleFaceFavorite,
     deleteFace,
     saveSkill,
+    renameSkillFile,
     toggleSkillFavorite,
     deleteSkill,
     addSkillCategory,

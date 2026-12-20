@@ -430,22 +430,47 @@ export async function removeImageFromDirectory(
   }
 }
 
+export function getSkillFileName(skill: Pick<SkillAsset, 'id' | 'fileName'>): string {
+  if (skill.fileName && skill.fileName.trim()) {
+    return skill.fileName.trim();
+  }
+  return `${sanitizeFileName(skill.id, 'skill')}.md`;
+}
+
+export function splitFilePath(fileName: string): { dir: string; stem: string; ext: string } {
+  const normalized = fileName.replace(/\\/g, '/');
+  const slashIdx = normalized.lastIndexOf('/');
+  const dir = slashIdx >= 0 ? normalized.slice(0, slashIdx + 1) : '';
+  const base = slashIdx >= 0 ? normalized.slice(slashIdx + 1) : normalized;
+  const dotIdx = base.lastIndexOf('.');
+  if (dotIdx > 0) {
+    return {
+      dir,
+      stem: base.slice(0, dotIdx),
+      ext: base.slice(dotIdx),
+    };
+  }
+  return { dir, stem: base, ext: '' };
+}
+
 export async function writeSkillToDirectory(
   dir: FileSystemDirectoryHandleLike,
   skill: SkillAsset
 ): Promise<void> {
   const skillsDir = await dir.getDirectoryHandle('skills', { create: true });
-  const fileName = `${sanitizeFileName(skill.id, 'skill')}.md`;
-  await writeFileInDir(skillsDir, fileName, formatSkillToMarkdown(skill));
+  await writeFileInDir(skillsDir, getSkillFileName(skill), formatSkillToMarkdown(skill));
 }
 
 export async function removeSkillFromDirectory(
   dir: FileSystemDirectoryHandleLike,
-  skillId: string
+  skillIdOrFileName: string
 ): Promise<void> {
   try {
     const skillsDir = await dir.getDirectoryHandle('skills');
-    await skillsDir.removeEntry(`${sanitizeFileName(skillId, 'skill')}.md`);
+    const targetName = /\.[a-zA-Z0-9]+$/.test(skillIdOrFileName)
+      ? skillIdOrFileName
+      : `${sanitizeFileName(skillIdOrFileName, 'skill')}.md`;
+    await skillsDir.removeEntry(targetName);
   } catch {
     // ignore
   }
@@ -576,6 +601,9 @@ export async function loadVaultFromDirectory(
   }
 
   const knownSkillIds = new Set(manifest.skills.map((s) => sanitizeFileName(s.id, 'skill').toLowerCase()));
+  const knownSkillFiles = new Set(
+    manifest.skills.map((s) => getSkillFileName(s).toLowerCase())
+  );
   const knownSkillNames = new Set(manifest.skills.map((s) => s.name.trim().toLowerCase()));
 
   let newFacesCount = 0;
@@ -654,6 +682,7 @@ export async function loadVaultFromDirectory(
     const newSkills: SkillAsset[] = [];
     for await (const [name, entry] of target.entries()) {
       if (name.startsWith('.') || entry.kind !== 'file' || !isSkillFileName(name)) continue;
+      if (knownSkillFiles.has(name.toLowerCase())) continue;
       const stem = name.replace(TEXT_EXT_RE, '').toLowerCase();
       if (knownSkillIds.has(stem)) continue;
 
@@ -670,6 +699,7 @@ export async function loadVaultFromDirectory(
 
       newSkills.push({
         id: candidateId,
+        fileName: name,
         name: parsed.name,
         category: parsed.category || '工作流模板',
         model: parsed.model || '通用',
@@ -680,6 +710,7 @@ export async function loadVaultFromDirectory(
         createdAt: parsed.updatedAt || now,
         updatedAt: parsed.updatedAt || now,
       });
+      knownSkillFiles.add(name.toLowerCase());
       knownSkillIds.add(sanitizeFileName(candidateId, 'skill').toLowerCase());
       knownSkillNames.add(parsed.name.trim().toLowerCase());
       newSkillsCount++;
@@ -898,7 +929,7 @@ export async function exportVaultZip(
 
   for (const skill of manifest.skills) {
     if (skillsFolder) {
-      skillsFolder.file(`${sanitizeFileName(skill.id, 'skill')}.md`, formatSkillToMarkdown(skill));
+      skillsFolder.file(getSkillFileName(skill), formatSkillToMarkdown(skill));
     }
   }
 

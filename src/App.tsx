@@ -179,6 +179,7 @@ export default function App() {
             initialSkillId={focusedSkillId}
             getImageUrl={vault.getImageUrl}
             onSaveSkill={vault.saveSkill}
+            onRenameSkillFile={vault.renameSkillFile}
             onToggleFavorite={vault.toggleSkillFavorite}
             onDeleteSkill={vault.deleteSkill}
             onAddCategory={vault.addSkillCategory}
@@ -311,6 +312,7 @@ export default function App() {
         onAddRefImages={vault.addRefImageToFace}
         onSetCover={vault.setFaceCoverImage}
         onRemoveImage={vault.removeFaceImage}
+        onRenameImage={vault.renameFaceImageFile}
         onCopyText={vault.copyText}
         onOpenSkill={openSkill}
         onCreatePairing={handleQuickCreatePairing}

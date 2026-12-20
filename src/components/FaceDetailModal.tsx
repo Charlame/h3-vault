@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  Check,
   ChevronLeft,
   ChevronRight,
   Copy,
@@ -13,7 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import type { FaceAsset, FaceImage, PairingAsset, SkillAsset } from '../types/vault';
-import { formatCombinedPrompt } from '../lib/storage';
+import { formatCombinedPrompt, splitFilePath } from '../lib/storage';
 import { PortraitImage } from './PortraitImage';
 import { ConfirmDialog } from './ConfirmDialog';
 
@@ -29,6 +30,7 @@ interface FaceDetailModalProps {
   onAddRefImages: (faceId: string, files: File[]) => void;
   onSetCover: (faceId: string, imageId: string) => void;
   onRemoveImage: (faceId: string, imageId: string) => void;
+  onRenameImage: (faceId: string, imageId: string, newStem: string) => Promise<boolean>;
   onCopyText: (text: string, label?: string) => void;
   onOpenSkill: (skillId: string) => void;
   onCreatePairing: (faceId: string, skillIds: string[], name: string) => void;
@@ -47,6 +49,7 @@ export function FaceDetailModal({
   onAddRefImages,
   onSetCover,
   onRemoveImage,
+  onRenameImage,
   onCopyText,
   onOpenSkill,
   onCreatePairing,
@@ -56,6 +59,9 @@ export function FaceDetailModal({
   const [dragOver, setDragOver] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [bindingSkillId, setBindingSkillId] = useState('');
+  const [renamingImage, setRenamingImage] = useState(false);
+  const [imageNameDraft, setImageNameDraft] = useState('');
+  const [savingImageName, setSavingImageName] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -63,7 +69,14 @@ export function FaceDetailModal({
     const coverIdx = face.images.findIndex((i) => i.isCover);
     setActiveIndex(coverIdx >= 0 ? coverIdx : 0);
     setBindingSkillId('');
+    setRenamingImage(false);
+    setImageNameDraft('');
   }, [face?.id]);
+
+  useEffect(() => {
+    setRenamingImage(false);
+    setImageNameDraft('');
+  }, [activeIndex]);
 
   useEffect(() => {
     if (!face) return;
@@ -75,7 +88,7 @@ export function FaceDetailModal({
   useEffect(() => {
     if (!face) return;
     const onKey = (e: KeyboardEvent) => {
-      if (confirmDeleteOpen) return;
+      if (confirmDeleteOpen || renamingImage) return;
       if (e.key === 'Escape') onClose();
       if (e.key === 'ArrowRight' && face.images.length > 1) {
         setActiveIndex((i) => (i + 1) % face.images.length);
@@ -86,12 +99,38 @@ export function FaceDetailModal({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [face, confirmDeleteOpen, onClose]);
+  }, [face, confirmDeleteOpen, renamingImage, onClose]);
 
   if (!face) return null;
 
   const activeImg = face.images[activeIndex] || face.images[0];
+  const activeFileParts = activeImg ? splitFilePath(activeImg.fileName) : { dir: '', stem: '', ext: '' };
   const relatedPairings = pairings.filter((p) => p.faceId === face.id);
+
+  const startRenameImage = () => {
+    if (!activeImg) return;
+    setImageNameDraft(splitFilePath(activeImg.fileName).stem);
+    setRenamingImage(true);
+  };
+
+  const cancelRenameImage = () => {
+    setRenamingImage(false);
+    setImageNameDraft('');
+  };
+
+  const submitRenameImage = async () => {
+    if (!activeImg || savingImageName) return;
+    setSavingImageName(true);
+    try {
+      const ok = await onRenameImage(face.id, activeImg.id, imageNameDraft);
+      if (ok) {
+        setRenamingImage(false);
+        setImageNameDraft('');
+      }
+    } finally {
+      setSavingImageName(false);
+    }
+  };
 
   const handleFiles = (files: FileList | null) => {
     if (!files) return;
@@ -154,13 +193,91 @@ export function FaceDetailModal({
             }}
           >
             {/* Top floating bar inside image area */}
-            <div className="flex items-center justify-between px-4 py-3 sm:px-5">
-              <div className="text-xs text-[#52525B] tabular-nums">
-                {face.images.length > 0
-                  ? `${activeIndex + 1} / ${face.images.length} · ${activeImg?.label || activeImg?.fileName}`
-                  : '暂无图片'}
+            <div className="flex items-center justify-between gap-2 px-4 py-3 sm:px-5">
+              <div className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-[#52525B] tabular-nums">
+                {face.images.length > 0 && activeImg ? (
+                  <>
+                    <span className="shrink-0 whitespace-nowrap">
+                      {activeIndex + 1} / {face.images.length}
+                    </span>
+                    <span aria-hidden="true" className="shrink-0 text-[#A1A1AA]">
+                      ·
+                    </span>
+                    {renamingImage ? (
+                      <form
+                        className="flex min-w-0 flex-1 items-center gap-1"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          void submitRenameImage();
+                        }}
+                      >
+                        <div className="flex min-w-0 flex-1 max-w-[320px] items-center rounded-md border border-[#18181B] bg-white px-2 py-0.5 font-mono text-[11px] text-[#18181B]">
+                          {activeFileParts.dir && (
+                            <span className="shrink-0 text-[#A1A1AA]">{activeFileParts.dir}</span>
+                          )}
+                          <input
+                            type="text"
+                            value={imageNameDraft}
+                            onChange={(e) => setImageNameDraft(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Escape') {
+                                e.stopPropagation();
+                                cancelRenameImage();
+                              }
+                            }}
+                            aria-label="新图片文件名"
+                            autoFocus
+                            disabled={savingImageName}
+                            className="h-6 min-w-[60px] flex-1 bg-transparent font-mono text-[11px] text-[#18181B] focus:outline-none"
+                          />
+                          {activeFileParts.ext && (
+                            <span className="shrink-0 text-[#71717A]">{activeFileParts.ext}</span>
+                          )}
+                        </div>
+                        <button
+                          type="submit"
+                          disabled={savingImageName}
+                          aria-label="确认重命名"
+                          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#18181B] text-white transition-colors hover:bg-[#27272A] disabled:opacity-50"
+                        >
+                          <Check className="h-3.5 w-3.5" strokeWidth={2} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={cancelRenameImage}
+                          disabled={savingImageName}
+                          aria-label="取消重命名"
+                          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#E4E4E7] bg-white text-[#71717A] transition-colors hover:text-[#18181B]"
+                        >
+                          <X className="h-3.5 w-3.5" strokeWidth={2} />
+                        </button>
+                      </form>
+                    ) : (
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <span
+                          className="truncate font-mono text-[11px] text-[#52525B]"
+                          title={activeImg.fileName}
+                        >
+                          {activeImg.fileName}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={startRenameImage}
+                          aria-label="重命名图片文件"
+                          title="重命名图片文件"
+                          className="inline-flex h-6 shrink-0 items-center gap-1 rounded px-1.5 text-[11px] font-medium text-[#71717A] transition-colors hover:bg-white hover:text-[#18181B]"
+                        >
+                          <Pencil className="h-3 w-3" strokeWidth={1.75} />
+                          <span className="hidden sm:inline">重命名</span>
+                        </button>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  '暂无图片'
+                )}
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex shrink-0 items-center gap-1.5">
                 {activeImg && !activeImg.isCover && (
                   <button
                     type="button"
