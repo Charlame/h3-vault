@@ -228,6 +228,38 @@ export function createSeedVault(): VaultManifest {
         updatedAt: '2026-12-14T19:20:00.000Z',
       },
     ],
+    scripts: [
+      {
+        id: 'script-ep01-gallery',
+        fileName: 'ep01_window_scene.md',
+        title: '第一幕 · 北窗画廊定妆',
+        content: `# 第一幕 · 北窗画廊定妆
+
+## 镜头 01 — 远景建立
+清晨微冷的自然光从左侧落地窗铺入空旷的浅灰水泥画廊，空气里有细微浮尘。
+
+## 镜头 02 — 近景特写
+林栖背对窗台缓缓侧身，发丝被柔光勾出淡淡轮廓，眼神安静地望向镜头。
+
+- 光影：北窗散射日光，低反差，肤色中性偏暖
+- 镜头：85mm f/2，浅景深，背景虚化但保留墙面肌理
+- 备注：可直接复制本段配合「北窗柔光画廊棚」Skill 使用`,
+        favorite: true,
+        createdAt: '2026-12-18T10:00:00.000Z',
+        updatedAt: '2026-12-18T12:30:00.000Z',
+      },
+      {
+        id: 'script-prompt-draft',
+        fileName: 'street_rain_prompt.md',
+        title: '雨夜街拍提示词草稿',
+        content: `# 雨夜街拍提示词草稿
+
+cinematic night street portrait after rain, wet asphalt reflecting soft tungsten shop signs, young woman holding a transparent umbrella, slight motion blur on distant passing cars, 50mm film grain, natural skin texture, moody desaturated shadows, realistic droplets on coat shoulders`,
+        favorite: false,
+        createdAt: '2026-12-17T19:15:00.000Z',
+        updatedAt: '2026-12-17T19:15:00.000Z',
+      },
+    ],
     pairings: [
       {
         id: 'pair-1',

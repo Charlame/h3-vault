@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type DragEvent } from 'react';
 import { ImageOff } from 'lucide-react';
 
 interface PortraitImageProps {
@@ -7,6 +7,9 @@ interface PortraitImageProps {
   className?: string;
   imgClassName?: string;
   fallbackTitle?: string;
+  draggable?: boolean;
+  onDragStart?: (e: DragEvent<HTMLImageElement>) => void;
+  onDragEnd?: (e: DragEvent<HTMLImageElement>) => void;
 }
 
 export function PortraitImage({
@@ -15,6 +18,9 @@ export function PortraitImage({
   className = '',
   imgClassName = 'h-full w-full object-cover object-top',
   fallbackTitle,
+  draggable,
+  onDragStart,
+  onDragEnd,
 }: PortraitImageProps) {
   const [failed, setFailed] = useState(false);
 
@@ -44,6 +50,9 @@ export function PortraitImage({
         alt={alt}
         referrerPolicy="no-referrer"
         loading="lazy"
+        draggable={draggable}
+        onDragStart={onDragStart}
+        onDragEnd={onDragEnd}
         onError={() => setFailed(true)}
         className={imgClassName}
       />

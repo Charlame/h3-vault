@@ -10,7 +10,13 @@ import {
   X,
 } from 'lucide-react';
 import type { FaceAsset, FaceImage, ModelTag, PairingAsset, SkillAsset } from '../types/vault';
-import { getSkillFileName, splitFilePath } from '../lib/storage';
+import {
+  formatFileSize,
+  formatSkillToMarkdown,
+  getSkillFileName,
+  getTextByteSize,
+  splitFilePath,
+} from '../lib/storage';
 import { PortraitImage } from './PortraitImage';
 import { ConfirmDialog } from './ConfirmDialog';
 
@@ -674,6 +680,12 @@ export function SkillsView({
                           title={selectedFileName}
                         >
                           {selectedFileName}
+                        </span>
+                        <span aria-hidden="true" className="shrink-0 text-[#A1A1AA]">
+                          ·
+                        </span>
+                        <span className="shrink-0 whitespace-nowrap font-mono text-[11px] text-[#71717A] tabular-nums">
+                          {formatFileSize(getTextByteSize(formatSkillToMarkdown(selectedSkill)))}
                         </span>
                         <button
                           type="button"

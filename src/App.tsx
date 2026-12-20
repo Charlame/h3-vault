@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { FileCode2, FolderOpen, ImagePlus, Link2, Upload, X } from 'lucide-react';
+import { FileCode2, FileText, FolderOpen, ImagePlus, Link2, Upload, X } from 'lucide-react';
 import type { ActiveTab, FaceAsset } from './types/vault';
 import { useVault } from './hooks/useVault';
 import { extractDroppedFiles } from './lib/storage';
@@ -7,6 +7,7 @@ import { TopNav } from './components/TopNav';
 import { OverviewView } from './components/OverviewView';
 import { FacesGalleryView } from './components/FacesGalleryView';
 import { SkillsView } from './components/SkillsView';
+import { ScriptsView } from './components/ScriptsView';
 import { PairingsView } from './components/PairingsView';
 import { FaceDetailModal } from './components/FaceDetailModal';
 import { FaceFormModal } from './components/FaceFormModal';
@@ -18,6 +19,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('overview');
   const [selectedFaceId, setSelectedFaceId] = useState<string | null>(null);
   const [focusedSkillId, setFocusedSkillId] = useState<string | null>(null);
+  const [scriptsCreateMode, setScriptsCreateMode] = useState<'paste' | null>(null);
 
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const [faceFormOpen, setFaceFormOpen] = useState(false);
@@ -32,8 +34,11 @@ export default function App() {
 
   // Global window drag-and-drop for images, .md/.txt skills, folders, and .zip backups
   useEffect(() => {
-    const hasFiles = (e: DragEvent) =>
-      Boolean(e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files'));
+    const hasFiles = (e: DragEvent) => {
+      if (!e.dataTransfer) return false;
+      const types = Array.from(e.dataTransfer.types);
+      return types.includes('Files') && !types.includes('DownloadURL');
+    };
 
     const onDragEnter = (e: DragEvent) => {
       if (!hasFiles(e)) return;
@@ -69,9 +74,15 @@ export default function App() {
 
       const files = await extractDroppedFiles(e.dataTransfer);
       if (files.length === 0) return;
-      const result = await vault.quickImportDroppedFiles(files);
+      const result = await vault.quickImportDroppedFiles(files, activeTab === 'scripts');
       if (result.facesAdded > 0 && activeTab !== 'faces' && activeTab !== 'overview') {
         setActiveTab('faces');
+      } else if (
+        result.scriptsAdded > 0 &&
+        result.facesAdded === 0 &&
+        activeTab !== 'scripts'
+      ) {
+        setActiveTab('scripts');
       } else if (result.skillsAdded > 0 && result.facesAdded === 0 && activeTab !== 'skills') {
         setActiveTab('skills');
       }
@@ -146,10 +157,12 @@ export default function App() {
           <OverviewView
             faces={vault.manifest.faces}
             skills={vault.manifest.skills}
+            scriptCount={(vault.manifest.scripts || []).length}
             pairings={vault.manifest.pairings}
             isSample={Boolean(vault.manifest.isSample)}
             syncState={vault.syncState}
             getImageUrl={vault.getImageUrl}
+            getImageSize={vault.getImageSize}
             onNavigate={setActiveTab}
             onOpenFace={(face) => setSelectedFaceId(face.id)}
             onOpenSkill={openSkill}
@@ -164,11 +177,13 @@ export default function App() {
           <FacesGalleryView
             faces={vault.manifest.faces}
             getImageUrl={vault.getImageUrl}
+            getImageSize={vault.getImageSize}
             onOpenFace={(face) => setSelectedFaceId(face.id)}
             onToggleFavorite={vault.toggleFaceFavorite}
             onCopyText={vault.copyText}
             onOpenCreate={openCreateFace}
             onOpenSyncDrawer={() => setSyncDrawerOpen(true)}
+            onMergeFaces={vault.mergeFacesIntoFolder}
           />
         ) : activeTab === 'skills' ? (
           <SkillsView
@@ -186,6 +201,19 @@ export default function App() {
             onRemoveCategory={vault.removeSkillCategory}
             onCopyText={vault.copyText}
             onOpenFace={(face) => setSelectedFaceId(face.id)}
+          />
+        ) : activeTab === 'scripts' ? (
+          <ScriptsView
+            scripts={vault.manifest.scripts || []}
+            initialCreateMode={scriptsCreateMode}
+            onConsumeInitialCreate={() => setScriptsCreateMode(null)}
+            onSaveScript={vault.saveScript}
+            onRenameScriptFile={vault.renameScriptFile}
+            onToggleFavorite={vault.toggleScriptFavorite}
+            onDeleteScript={vault.deleteScript}
+            onImportFiles={vault.importScriptFiles}
+            onDownloadScript={vault.downloadScriptFile}
+            onCopyText={vault.copyText}
           />
         ) : (
           <PairingsView
@@ -270,6 +298,21 @@ export default function App() {
                 type="button"
                 onClick={() => {
                   setCreateMenuOpen(false);
+                  setScriptsCreateMode('paste');
+                  setActiveTab('scripts');
+                }}
+                className="flex w-full items-center gap-3 rounded-xl border border-[#E4E4E7] bg-white px-4 py-3 text-left transition-colors hover:border-[#18181B]"
+              >
+                <FileText className="h-4 w-4 shrink-0 text-[#18181B]" strokeWidth={1.75} />
+                <div>
+                  <div className="text-sm font-medium text-[#18181B]">新建提示词 / 剧本 (.md)</div>
+                  <div className="text-xs text-[#71717A]">直接粘贴文本生成或导入 Markdown</div>
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCreateMenuOpen(false);
                   setActiveTab('pairings');
                 }}
                 className="flex w-full items-center gap-3 rounded-xl border border-[#E4E4E7] bg-white px-4 py-3 text-left transition-colors hover:border-[#18181B]"
@@ -305,6 +348,7 @@ export default function App() {
         skills={vault.manifest.skills}
         pairings={vault.manifest.pairings}
         getImageUrl={vault.getImageUrl}
+        getImageSize={vault.getImageSize}
         onClose={() => setSelectedFaceId(null)}
         onEdit={openEditFace}
         onDelete={vault.deleteFace}
@@ -313,6 +357,8 @@ export default function App() {
         onSetCover={vault.setFaceCoverImage}
         onRemoveImage={vault.removeFaceImage}
         onRenameImage={vault.renameFaceImageFile}
+        onCopyImage={vault.copyFaceImage}
+        onSplitImage={vault.splitImageOutOfFace}
         onCopyText={vault.copyText}
         onOpenSkill={openSkill}
         onCreatePairing={handleQuickCreatePairing}
@@ -337,6 +383,7 @@ export default function App() {
         syncState={vault.syncState}
         faceCount={vault.manifest.faces.length}
         skillCount={vault.manifest.skills.length}
+        scriptCount={(vault.manifest.scripts || []).length}
         pairingCount={vault.manifest.pairings.length}
         isSample={Boolean(vault.manifest.isSample)}
         onClose={() => setSyncDrawerOpen(false)}

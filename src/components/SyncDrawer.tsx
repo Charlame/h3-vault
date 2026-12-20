@@ -18,6 +18,7 @@ interface SyncDrawerProps {
   syncState: SyncState;
   faceCount: number;
   skillCount: number;
+  scriptCount?: number;
   pairingCount: number;
   isSample: boolean;
   onClose: () => void;
@@ -39,6 +40,7 @@ export function SyncDrawer({
   syncState,
   faceCount,
   skillCount,
+  scriptCount = 0,
   pairingCount,
   isSample,
   onClose,
@@ -98,7 +100,7 @@ export function SyncDrawer({
             <div>
               <h2 className="text-base font-semibold text-[#18181B]">本地目录与备份</h2>
               <p className="mt-0.5 text-xs text-[#71717A] tabular-nums">
-                {faceCount} 脸 · {skillCount} Skills · {pairingCount} 组合
+                {faceCount} 脸 · {skillCount} Skills · {scriptCount} 剧本 · {pairingCount} 组合
               </p>
             </div>
             <button
@@ -307,13 +309,14 @@ export function SyncDrawer({
             <section className="border-t border-[#E4E4E7] pt-6">
               <h3 className="text-xs font-medium text-[#18181B]">目录结构说明</h3>
               <p className="mt-1 text-xs leading-relaxed text-[#71717A]">
-                脱离本工具后，你的本地文件夹依然清晰可读。直接往 <code className="font-mono text-[#18181B]">faces/</code> 或 <code className="font-mono text-[#18181B]">skills/</code> 复制粘贴新文件，切回窗口或点「从目录读取」即会自动识别（也可直接把图片/文件拖入窗口）。
+                脱离本工具后，你的本地文件夹依然清晰可读。直接往 <code className="font-mono text-[#18181B]">faces/</code>、<code className="font-mono text-[#18181B]">skills/</code> 或 <code className="font-mono text-[#18181B]">scripts/</code> 复制粘贴新文件，切回窗口或点「从目录读取」即会自动识别（也可直接把图片/文件拖入窗口）。
               </p>
               <pre className="mt-2.5 rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] p-3 font-mono text-[11px] leading-relaxed text-[#3F3F46]">
 {`你的资产目录/
   vault.json       参数、标签与配对索引
   faces/           直接放图片，或建子文件夹归类多图
-  skills/          独立的 Markdown / txt Skill 文件`}
+  skills/          独立的 Markdown / txt Skill 文件
+  scripts/         提示词与剧本 Markdown 文档`}
               </pre>
             </section>
 

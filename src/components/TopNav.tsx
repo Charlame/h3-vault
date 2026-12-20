@@ -11,6 +11,7 @@ const NAV_ITEMS: { id: ActiveTab; label: string }[] = [
   { id: 'overview', label: '总览' },
   { id: 'faces', label: '脸库' },
   { id: 'skills', label: 'Skills' },
+  { id: 'scripts', label: '剧本' },
   { id: 'pairings', label: '组合' },
 ];
 

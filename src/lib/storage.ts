@@ -3,6 +3,7 @@ import type {
   FaceAsset,
   FaceImage,
   PairingAsset,
+  ScriptAsset,
   SkillAsset,
   VaultManifest,
 } from '../types/vault';
@@ -66,6 +67,34 @@ export function getExtension(fileName: string, fallback = 'jpg'): string {
   return match ? match[1].toLowerCase() : fallback;
 }
 
+export function formatFileSize(bytes?: number): string {
+  if (typeof bytes !== 'number' || !Number.isFinite(bytes) || bytes < 0) return '';
+  if (bytes < 1024) return `${Math.round(bytes)} B`;
+  const kb = bytes / 1024;
+  if (kb < 1024) return `${kb >= 100 ? Math.round(kb) : kb.toFixed(1)} KB`;
+  const mb = kb / 1024;
+  if (mb < 1024) return `${mb >= 100 ? Math.round(mb) : mb.toFixed(mb >= 10 ? 1 : 2)} MB`;
+  return `${(mb / 1024).toFixed(2)} GB`;
+}
+
+export function getTextByteSize(text: string): number {
+  return new TextEncoder().encode(text).length;
+}
+
+export function deriveScriptTitle(content: string, fileName: string): string {
+  const lines = content.split(/\r?\n/);
+  for (const raw of lines) {
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    const heading = /^#+\s*(.+)$/.exec(trimmed);
+    const candidate = (heading ? heading[1] : trimmed).trim();
+    if (candidate) {
+      return candidate.length > 48 ? `${candidate.slice(0, 48)}…` : candidate;
+    }
+  }
+  return fileName.replace(TEXT_EXT_RE, '').replace(/[_-]+/g, ' ').trim() || '未命名文档';
+}
+
 export function detectFsCapabilities(): {
   fsApiSupported: boolean;
   inSandboxedIframe: boolean;
@@ -104,6 +133,90 @@ export async function copyToClipboard(text: string): Promise<boolean> {
     const ok = document.execCommand('copy');
     document.body.removeChild(textarea);
     return ok;
+  } catch {
+    return false;
+  }
+}
+
+export function guessImageMime(fileName: string): string {
+  const ext = getExtension(fileName, 'jpg');
+  if (ext === 'png') return 'image/png';
+  if (ext === 'webp') return 'image/webp';
+  if (ext === 'gif') return 'image/gif';
+  if (ext === 'avif') return 'image/avif';
+  return 'image/jpeg';
+}
+
+export function prepareImageDragOut(
+  dataTransfer: DataTransfer,
+  rawUrl: string | undefined,
+  fileName: string
+): void {
+  if (!rawUrl) return;
+  const baseName = fileName.replace(/\\/g, '/').split('/').pop() || 'portrait.jpg';
+  const mime = guessImageMime(baseName);
+  let absoluteUrl = rawUrl;
+  try {
+    if (!rawUrl.startsWith('blob:') && !rawUrl.startsWith('data:')) {
+      absoluteUrl = new URL(rawUrl, window.location.href).href;
+    }
+  } catch {
+    // keep rawUrl
+  }
+  dataTransfer.effectAllowed = 'copy';
+  try {
+    dataTransfer.setData('DownloadURL', `${mime}:${baseName}:${absoluteUrl}`);
+  } catch {
+    // ignore if browser disallows DownloadURL
+  }
+  try {
+    dataTransfer.setData('text/uri-list', absoluteUrl);
+    dataTransfer.setData('text/plain', absoluteUrl);
+  } catch {
+    // ignore
+  }
+}
+
+async function blobToPngBlob(blob: Blob): Promise<Blob> {
+  if (blob.type === 'image/png') return blob;
+  const url = URL.createObjectURL(blob);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('Image decode failed'));
+      el.src = url;
+    });
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth || img.width;
+    canvas.height = img.naturalHeight || img.height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas unavailable');
+    ctx.drawImage(img, 0, 0);
+    return await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (out) => (out ? resolve(out) : reject(new Error('PNG conversion failed'))),
+        'image/png'
+      );
+    });
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+export async function copyImageBlobToClipboard(blob: Blob): Promise<boolean> {
+  if (
+    typeof navigator === 'undefined' ||
+    !navigator.clipboard ||
+    typeof navigator.clipboard.write !== 'function' ||
+    typeof ClipboardItem === 'undefined'
+  ) {
+    return false;
+  }
+  try {
+    const pngBlob = await blobToPngBlob(blob);
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
+    return true;
   } catch {
     return false;
   }
@@ -476,6 +589,36 @@ export async function removeSkillFromDirectory(
   }
 }
 
+export function getScriptFileName(script: Pick<ScriptAsset, 'id' | 'fileName'>): string {
+  if (script.fileName && script.fileName.trim()) {
+    return script.fileName.trim();
+  }
+  return `${sanitizeFileName(script.id, 'script')}.md`;
+}
+
+export async function writeScriptToDirectory(
+  dir: FileSystemDirectoryHandleLike,
+  script: ScriptAsset
+): Promise<void> {
+  const scriptsDir = await dir.getDirectoryHandle('scripts', { create: true });
+  await writeFileInDir(scriptsDir, getScriptFileName(script), script.content);
+}
+
+export async function removeScriptFromDirectory(
+  dir: FileSystemDirectoryHandleLike,
+  scriptIdOrFileName: string
+): Promise<void> {
+  try {
+    const scriptsDir = await dir.getDirectoryHandle('scripts');
+    const targetName = /\.[a-zA-Z0-9]+$/.test(scriptIdOrFileName)
+      ? scriptIdOrFileName
+      : `${sanitizeFileName(scriptIdOrFileName, 'script')}.md`;
+    await scriptsDir.removeEntry(targetName);
+  } catch {
+    // ignore
+  }
+}
+
 export async function writeManifestToDirectory(
   dir: FileSystemDirectoryHandleLike,
   manifest: VaultManifest
@@ -500,6 +643,7 @@ export function normalizeManifest(raw: Partial<VaultManifest>): VaultManifest {
     skillCategories: categories,
     faces: Array.isArray(raw.faces) ? raw.faces : [],
     skills: Array.isArray(raw.skills) ? raw.skills : [],
+    scripts: Array.isArray(raw.scripts) ? raw.scripts : [],
     pairings: Array.isArray(raw.pairings) ? raw.pairings : [],
   };
 }
@@ -517,7 +661,8 @@ export function createFaceFromImageFile(
   imgId: string,
   displayName?: string,
   source: 'fs' | 'blob' = 'fs',
-  tag = '导入'
+  tag = '导入',
+  sizeBytes?: number
 ): FaceAsset {
   const now = new Date().toISOString();
   const baseName = fileName.replace(/\\/g, '/').split('/').pop() || fileName;
@@ -536,6 +681,7 @@ export function createFaceFromImageFile(
         fileName,
         label: '主图',
         isCover: true,
+        ...(typeof sizeBytes === 'number' ? { sizeBytes } : {}),
         source,
         addedAt: now,
       },
@@ -561,6 +707,7 @@ export interface DirectoryLoadResult {
   discoveredBlobs: Map<string, Blob>;
   newFacesCount: number;
   newSkillsCount: number;
+  newScriptsCount: number;
 }
 
 export async function loadVaultFromDirectory(
@@ -582,6 +729,7 @@ export async function loadVaultFromDirectory(
         skillCategories: [...DEFAULT_SKILL_CATEGORIES],
         faces: [],
         skills: [],
+        scripts: [],
         pairings: [],
       };
 
@@ -595,6 +743,7 @@ export async function loadVaultFromDirectory(
         if (blob) {
           discoveredBlobs.set(img.id, blob);
           img.source = 'fs';
+          img.sizeBytes = blob.size;
         }
       }
     }
@@ -605,9 +754,13 @@ export async function loadVaultFromDirectory(
     manifest.skills.map((s) => getSkillFileName(s).toLowerCase())
   );
   const knownSkillNames = new Set(manifest.skills.map((s) => s.name.trim().toLowerCase()));
+  const knownScriptFiles = new Set(
+    manifest.scripts.map((s) => getScriptFileName(s).toLowerCase())
+  );
 
   let newFacesCount = 0;
   let newSkillsCount = 0;
+  let newScriptsCount = 0;
 
   const scanImagesDir = async (target: FileSystemDirectoryHandleLike, allowSubfolders: boolean) => {
     const newFaces: FaceAsset[] = [];
@@ -621,9 +774,14 @@ export async function loadVaultFromDirectory(
         const imgId = uid('img');
         discoveredBlobs.set(imgId, file);
         knownImagePaths.add(key);
-        newFaces.push(createFaceFromImageFile(name, imgId, undefined, 'fs', '目录新增'));
+        newFaces.push(createFaceFromImageFile(name, imgId, undefined, 'fs', '目录新增', file.size));
         newFacesCount++;
-      } else if (allowSubfolders && entry.kind === 'directory' && name.toLowerCase() !== 'skills') {
+      } else if (
+        allowSubfolders &&
+        entry.kind === 'directory' &&
+        name.toLowerCase() !== 'skills' &&
+        name.toLowerCase() !== 'scripts'
+      ) {
         // Support 1-level subfolder inside faces/: group images inside as one multi-ref FaceAsset
         const subImages: FaceImage[] = [];
         for await (const [subName, subEntry] of entry.entries()) {
@@ -642,6 +800,7 @@ export async function loadVaultFromDirectory(
             fileName: relPath,
             label: subName.replace(IMAGE_EXT_RE, '').replace(/[_-]+/g, ' ').trim() || subName,
             isCover: subImages.length === 0,
+            sizeBytes: file.size,
             source: 'fs',
             addedAt: now,
           });
@@ -720,6 +879,32 @@ export async function loadVaultFromDirectory(
     }
   };
 
+  const scanScriptsDir = async (target: FileSystemDirectoryHandleLike) => {
+    const newScripts: ScriptAsset[] = [];
+    for await (const [name, entry] of target.entries()) {
+      if (name.startsWith('.') || entry.kind !== 'file' || !isSkillFileName(name)) continue;
+      if (knownScriptFiles.has(name.toLowerCase())) continue;
+
+      const file = await entry.getFile();
+      const text = await file.text();
+      const title = deriveScriptTitle(text, name);
+      newScripts.push({
+        id: uid('script'),
+        fileName: name,
+        title,
+        content: text,
+        favorite: false,
+        createdAt: now,
+        updatedAt: now,
+      });
+      knownScriptFiles.add(name.toLowerCase());
+      newScriptsCount++;
+    }
+    if (newScripts.length > 0) {
+      manifest.scripts = [...newScripts, ...manifest.scripts];
+    }
+  };
+
   // Always scan faces/ (and root if faces/ doesn't exist yet)
   try {
     const facesDir = await dir.getDirectoryHandle('faces');
@@ -738,7 +923,15 @@ export async function loadVaultFromDirectory(
     }
   }
 
-  return { manifest, discoveredBlobs, newFacesCount, newSkillsCount };
+  // Always scan scripts/ folder for prompt/script markdown docs
+  try {
+    const scriptsDir = await dir.getDirectoryHandle('scripts');
+    await scanScriptsDir(scriptsDir);
+  } catch {
+    // scripts/ folder is optional until created
+  }
+
+  return { manifest, discoveredBlobs, newFacesCount, newSkillsCount, newScriptsCount };
 }
 
 /** Recursively extract dropped files (supports dropping both individual files and folders) */
@@ -822,6 +1015,7 @@ export async function importFromFileList(
         if (matched) {
           blobs.set(img.id, matched);
           img.source = 'blob';
+          img.sizeBytes = matched.size;
           delete img.staticUrl;
         }
       }
@@ -831,8 +1025,10 @@ export async function importFromFileList(
 
   const faces: FaceAsset[] = [];
   const skills: SkillAsset[] = [];
+  const scripts: ScriptAsset[] = [];
 
   for (const file of list) {
+    const rel = ((file as File & { webkitRelativePath?: string }).webkitRelativePath || '').toLowerCase();
     if (IMAGE_EXT_RE.test(file.name)) {
       const imgId = uid('img');
       blobs.set(imgId, file);
@@ -842,6 +1038,7 @@ export async function importFromFileList(
         fileName: file.name,
         label: '主图',
         isCover: true,
+        sizeBytes: file.size,
         source: 'blob',
         addedAt: now,
       };
@@ -869,19 +1066,32 @@ export async function importFromFileList(
       });
     } else if (TEXT_EXT_RE.test(file.name) && file.name.toLowerCase() !== 'readme.md') {
       const text = await file.text();
-      const parsed = parseSkillFromMarkdown(text, file.name);
-      skills.push({
-        id: parsed.id || uid('skill'),
-        name: parsed.name,
-        category: parsed.category || '工作流模板',
-        model: parsed.model || '通用',
-        tags: parsed.tags || [],
-        content: parsed.content,
-        notes: parsed.notes || '',
-        favorite: Boolean(parsed.favorite),
-        createdAt: now,
-        updatedAt: now,
-      });
+      if (rel.includes('/scripts/') || rel.startsWith('scripts/')) {
+        scripts.push({
+          id: uid('script'),
+          fileName: file.name,
+          title: deriveScriptTitle(text, file.name),
+          content: text,
+          favorite: false,
+          createdAt: now,
+          updatedAt: now,
+        });
+      } else {
+        const parsed = parseSkillFromMarkdown(text, file.name);
+        skills.push({
+          id: parsed.id || uid('skill'),
+          fileName: file.name,
+          name: parsed.name,
+          category: parsed.category || '工作流模板',
+          model: parsed.model || '通用',
+          tags: parsed.tags || [],
+          content: parsed.content,
+          notes: parsed.notes || '',
+          favorite: Boolean(parsed.favorite),
+          createdAt: now,
+          updatedAt: now,
+        });
+      }
     }
   }
 
@@ -893,6 +1103,7 @@ export async function importFromFileList(
       skillCategories: [...DEFAULT_SKILL_CATEGORIES],
       faces,
       skills,
+      scripts,
       pairings: [],
     },
     blobs,
@@ -908,6 +1119,7 @@ export async function exportVaultZip(
   const zip = new JSZip();
   const facesFolder = zip.folder('faces');
   const skillsFolder = zip.folder('skills');
+  const scriptsFolder = zip.folder('scripts');
 
   const exportedFaces: FaceAsset[] = [];
   for (const face of manifest.faces) {
@@ -918,6 +1130,7 @@ export async function exportVaultZip(
         facesFolder.file(img.fileName, blob);
         exportedImages.push({
           ...img,
+          sizeBytes: blob.size,
           source: 'fs',
         });
       } else {
@@ -933,6 +1146,12 @@ export async function exportVaultZip(
     }
   }
 
+  for (const script of manifest.scripts || []) {
+    if (scriptsFolder) {
+      scriptsFolder.file(getScriptFileName(script), script.content);
+    }
+  }
+
   const cleanManifest: VaultManifest = {
     schemaVersion: 1,
     updatedAt: new Date().toISOString(),
@@ -940,6 +1159,7 @@ export async function exportVaultZip(
     skillCategories: manifest.skillCategories,
     faces: exportedFaces,
     skills: manifest.skills,
+    scripts: manifest.scripts || [],
     pairings: manifest.pairings,
   };
 
@@ -951,9 +1171,10 @@ export async function exportVaultZip(
       '',
       '解压后即可在 H3 Vault 网页端通过「连接本地文件夹」直接读写本目录：',
       '',
-      '- `vault.json` — 脸库参数、标签、Skills 索引与配对关系',
+      '- `vault.json` — 脸库参数、标签、Skills/剧本索引与配对关系',
       '- `faces/` — 全部角色主图与多角度参考图',
       '- `skills/` — 独立的 Markdown Skill 文件，可直接用任意编辑器打开',
+      '- `scripts/` — 提示词与剧本 Markdown 文档',
       '',
       `导出时间：${new Date().toLocaleString('zh-CN')}`,
     ].join('\n')
@@ -990,6 +1211,7 @@ export async function importVaultBackupFile(
         const blob = await entry.async('blob');
         blobs.set(img.id, blob);
         img.source = 'blob';
+        img.sizeBytes = blob.size;
         delete img.staticUrl;
       }
     }
@@ -1018,6 +1240,10 @@ export function mergeVaults(base: VaultManifest, incoming: VaultManifest): Vault
   for (const s of base.skills) skillMap.set(s.id, s);
   for (const s of incoming.skills) skillMap.set(s.id, s);
 
+  const scriptMap = new Map<string, ScriptAsset>();
+  for (const sc of base.scripts || []) scriptMap.set(sc.id, sc);
+  for (const sc of incoming.scripts || []) scriptMap.set(sc.id, sc);
+
   const pairMap = new Map<string, PairingAsset>();
   for (const p of base.pairings) pairMap.set(p.id, p);
   for (const p of incoming.pairings) pairMap.set(p.id, p);
@@ -1033,6 +1259,7 @@ export function mergeVaults(base: VaultManifest, incoming: VaultManifest): Vault
     skillCategories: categories,
     faces: Array.from(faceMap.values()),
     skills: Array.from(skillMap.values()),
+    scripts: Array.from(scriptMap.values()),
     pairings: Array.from(pairMap.values()),
   };
 }

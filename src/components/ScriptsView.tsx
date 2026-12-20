@@ -1,0 +1,707 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Check,
+  ClipboardPaste,
+  Copy,
+  Download,
+  Heart,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
+import type { ScriptAsset } from '../types/vault';
+import {
+  formatFileSize,
+  getScriptFileName,
+  getTextByteSize,
+  splitFilePath,
+} from '../lib/storage';
+import { ConfirmDialog } from './ConfirmDialog';
+
+interface ScriptsViewProps {
+  scripts: ScriptAsset[];
+  initialCreateMode?: 'paste' | null;
+  onConsumeInitialCreate?: () => void;
+  onSaveScript: (input: {
+    id?: string;
+    fileName?: string;
+    title?: string;
+    content: string;
+    favorite?: boolean;
+  }) => Promise<ScriptAsset>;
+  onRenameScriptFile: (scriptId: string, newStem: string) => Promise<boolean>;
+  onToggleFavorite: (scriptId: string) => void;
+  onDeleteScript: (scriptId: string) => void;
+  onImportFiles: (files: File[]) => Promise<number>;
+  onDownloadScript: (script: ScriptAsset) => void;
+  onCopyText: (text: string, label?: string) => void;
+}
+
+export function ScriptsView({
+  scripts,
+  initialCreateMode,
+  onConsumeInitialCreate,
+  onSaveScript,
+  onRenameScriptFile,
+  onToggleFavorite,
+  onDeleteScript,
+  onImportFiles,
+  onDownloadScript,
+  onCopyText,
+}: ScriptsViewProps) {
+  const [query, setQuery] = useState('');
+  const [onlyFav, setOnlyFav] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(scripts[0]?.id || null);
+  const [editing, setEditing] = useState(false);
+  const [creatingNew, setCreatingNew] = useState(false);
+  const [focusBodyOnCreate, setFocusBodyOnCreate] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+
+  // Inline rename state
+  const [renamingFile, setRenamingFile] = useState(false);
+  const [fileNameDraft, setFileNameDraft] = useState('');
+  const [savingFileName, setSavingFileName] = useState(false);
+
+  // Editor form state
+  const [draftFileStem, setDraftFileStem] = useState('');
+  const [draftTitle, setDraftTitle] = useState('');
+  const [draftContent, setDraftContent] = useState('');
+  const [draftFavorite, setDraftFavorite] = useState(false);
+  const [formError, setFormError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const importInputRef = useRef<HTMLInputElement | null>(null);
+  const bodyTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    if (!selectedId && scripts.length > 0) {
+      setSelectedId(scripts[0].id);
+    } else if (selectedId && !scripts.some((s) => s.id === selectedId)) {
+      setSelectedId(scripts[0]?.id || null);
+    }
+  }, [scripts, selectedId]);
+
+  useEffect(() => {
+    setRenamingFile(false);
+    setFileNameDraft('');
+  }, [selectedId]);
+
+  const startCreate = (pasteFocus = false) => {
+    setCreatingNew(true);
+    setEditing(true);
+    setRenamingFile(false);
+    setFocusBodyOnCreate(pasteFocus);
+    setFormError('');
+    setDraftFileStem('');
+    setDraftTitle('');
+    setDraftContent('');
+    setDraftFavorite(false);
+  };
+
+  useEffect(() => {
+    if (initialCreateMode === 'paste') {
+      startCreate(true);
+      onConsumeInitialCreate?.();
+    }
+  }, [initialCreateMode, onConsumeInitialCreate]);
+
+  useEffect(() => {
+    if (editing && focusBodyOnCreate) {
+      const timer = window.setTimeout(() => {
+        bodyTextareaRef.current?.focus();
+      }, 40);
+      return () => window.clearTimeout(timer);
+    }
+  }, [editing, focusBodyOnCreate]);
+
+  const totalBytes = useMemo(
+    () => scripts.reduce((sum, s) => sum + getTextByteSize(s.content), 0),
+    [scripts]
+  );
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return scripts
+      .filter((s) => {
+        if (onlyFav && !s.favorite) return false;
+        if (q) {
+          const hay = [s.title, s.fileName, s.content].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      .sort(
+        (a, b) =>
+          Number(b.favorite) - Number(a.favorite) || b.updatedAt.localeCompare(a.updatedAt)
+      );
+  }, [scripts, query, onlyFav]);
+
+  const selectedScript = useMemo(
+    () => scripts.find((s) => s.id === selectedId) || null,
+    [scripts, selectedId]
+  );
+
+  const selectedFileName = selectedScript ? getScriptFileName(selectedScript) : '';
+  const selectedFileParts = selectedFileName
+    ? splitFilePath(selectedFileName)
+    : { dir: '', stem: '', ext: '.md' };
+
+  const startEdit = (script: ScriptAsset) => {
+    const parts = splitFilePath(getScriptFileName(script));
+    setCreatingNew(false);
+    setEditing(true);
+    setRenamingFile(false);
+    setFocusBodyOnCreate(false);
+    setFormError('');
+    setDraftFileStem(parts.stem);
+    setDraftTitle(script.title);
+    setDraftContent(script.content);
+    setDraftFavorite(script.favorite);
+  };
+
+  const handleSave = async () => {
+    if (!draftContent.trim()) {
+      setFormError('请先输入或粘贴文本内容');
+      return;
+    }
+    setSaving(true);
+    setFormError('');
+    try {
+      const ext = !creatingNew && selectedFileParts.ext ? selectedFileParts.ext : '.md';
+      const fileName = draftFileStem.trim() ? `${draftFileStem.trim()}${ext}` : undefined;
+      const saved = await onSaveScript({
+        id: creatingNew ? undefined : selectedScript?.id,
+        fileName,
+        title: draftTitle.trim() || undefined,
+        content: draftContent,
+        favorite: draftFavorite,
+      });
+      setSelectedId(saved.id);
+      setCreatingNew(false);
+      setEditing(false);
+      setFocusBodyOnCreate(false);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const startRenameFile = () => {
+    if (!selectedScript) return;
+    setFileNameDraft(splitFilePath(getScriptFileName(selectedScript)).stem);
+    setRenamingFile(true);
+  };
+
+  const cancelRenameFile = () => {
+    setRenamingFile(false);
+    setFileNameDraft('');
+  };
+
+  const submitRenameFile = async () => {
+    if (!selectedScript || savingFileName) return;
+    setSavingFileName(true);
+    try {
+      const ok = await onRenameScriptFile(selectedScript.id, fileNameDraft);
+      if (ok) {
+        setRenamingFile(false);
+        setFileNameDraft('');
+      }
+    } finally {
+      setSavingFileName(false);
+    }
+  };
+
+  const handleImportChange = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    await onImportFiles(Array.from(files));
+  };
+
+  const draftByteSize = getTextByteSize(draftContent);
+  const selectedByteSize = selectedScript ? getTextByteSize(selectedScript.content) : 0;
+  const selectedLineCount = selectedScript
+    ? selectedScript.content.split(/\r?\n/).length
+    : 0;
+
+  return (
+    <div className="mx-auto max-w-[1360px] px-5 pb-20 pt-8 sm:px-8 sm:pt-10">
+      {/* Hidden .md/.txt file picker */}
+      <input
+        ref={importInputRef}
+        type="file"
+        accept=".md,.markdown,.txt"
+        multiple
+        className="hidden"
+        onChange={(e) => {
+          void handleImportChange(e.target.files);
+          e.target.value = '';
+        }}
+      />
+
+      {/* Header */}
+      <div className="flex flex-col gap-4 border-b border-[#E4E4E7] pb-6 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-[#18181B] sm:text-3xl">
+            提示词 / 剧本库
+          </h1>
+          <p className="mt-1 text-xs text-[#71717A] tabular-nums">
+            共 {scripts.length} 篇 Markdown 文档
+            {totalBytes > 0 ? ` · ${formatFileSize(totalBytes)}` : ''} · 存放于{' '}
+            <span className="font-mono text-[#18181B]">scripts/</span> 目录，可直接粘贴生成或拖入 .md
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => importInputRef.current?.click()}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-3.5 text-xs font-medium text-[#52525B] whitespace-nowrap transition-colors hover:border-[#A1A1AA] hover:text-[#18181B]"
+          >
+            <Upload className="h-3.5 w-3.5" strokeWidth={1.75} />
+            导入 .md
+          </button>
+          <button
+            type="button"
+            onClick={() => startCreate(true)}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-3.5 text-xs font-medium text-[#18181B] whitespace-nowrap transition-colors hover:border-[#A1A1AA]"
+          >
+            <ClipboardPaste className="h-3.5 w-3.5" strokeWidth={1.75} />
+            粘贴新建
+          </button>
+          <button
+            type="button"
+            onClick={() => startCreate(false)}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#18181B] px-3.5 text-xs font-medium text-white whitespace-nowrap transition-colors hover:bg-[#27272A]"
+          >
+            <Plus className="h-3.5 w-3.5" strokeWidth={2} />
+            新建 .md
+          </button>
+        </div>
+      </div>
+
+      {/* Filter Strip */}
+      <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-[#E4E4E7] pb-4 text-xs">
+        <button
+          type="button"
+          onClick={() => setOnlyFav(false)}
+          className={`whitespace-nowrap pb-0.5 transition-colors ${
+            !onlyFav
+              ? 'border-b border-[#18181B] font-medium text-[#18181B]'
+              : 'text-[#71717A] hover:text-[#18181B]'
+          }`}
+        >
+          全部（{scripts.length}）
+        </button>
+        <button
+          type="button"
+          onClick={() => setOnlyFav(true)}
+          className={`whitespace-nowrap pb-0.5 transition-colors ${
+            onlyFav
+              ? 'border-b border-[#18181B] font-medium text-[#18181B]'
+              : 'text-[#71717A] hover:text-[#18181B]'
+          }`}
+        >
+          已收藏（{scripts.filter((s) => s.favorite).length}）
+        </button>
+      </div>
+
+      {/* Two-column Workbench */}
+      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12">
+        {/* Left List */}
+        <aside className="lg:col-span-4">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A1A1AA]" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="搜索标题、文件名或正文…"
+              className="h-9 w-full rounded-lg border border-[#E4E4E7] bg-white pl-9 pr-8 text-xs text-[#18181B] placeholder:text-[#A1A1AA] focus:border-[#18181B] focus:outline-none"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                aria-label="清除搜索"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#A1A1AA] hover:text-[#18181B]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+
+          <div className="mt-4 divide-y divide-[#E4E4E7] border-y border-[#E4E4E7]">
+            {filtered.length === 0 ? (
+              <div className="py-12 text-center text-xs text-[#71717A]">
+                {scripts.length === 0 ? '还没有保存的提示词或剧本文档' : '没有找到匹配的文档'}
+              </div>
+            ) : (
+              filtered.map((script) => {
+                const active = !creatingNew && script.id === selectedId;
+                const fileName = getScriptFileName(script);
+                const sizeLabel = formatFileSize(getTextByteSize(script.content));
+                return (
+                  <button
+                    key={script.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedId(script.id);
+                      setCreatingNew(false);
+                      setEditing(false);
+                    }}
+                    className={`flex w-full items-start justify-between gap-3 px-2.5 py-3.5 text-left transition-colors ${
+                      active ? 'bg-[#F4F4F5]' : 'hover:bg-[#FAFAFA]'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="truncate text-[14px] font-medium text-[#18181B]">
+                          {script.title}
+                        </span>
+                        {script.favorite && (
+                          <Heart className="h-3 w-3 shrink-0 fill-[#18181B] text-[#18181B]" />
+                        )}
+                      </div>
+                      <div className="mt-1 flex items-center gap-1.5 font-mono text-[11px] text-[#71717A] tabular-nums">
+                        <span className="truncate">{fileName}</span>
+                        <span aria-hidden="true" className="shrink-0">
+                          ·
+                        </span>
+                        <span className="shrink-0">{sizeLabel}</span>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </aside>
+
+        {/* Right Reader / Editor */}
+        <section className="lg:col-span-8">
+          {editing ? (
+            <div className="rounded-xl border border-[#E4E4E7] bg-white p-6">
+              <div className="flex items-center justify-between border-b border-[#E4E4E7] pb-4">
+                <h2 className="text-base font-semibold text-[#18181B]">
+                  {creatingNew
+                    ? focusBodyOnCreate
+                      ? '粘贴文本新建 .md 文档'
+                      : '新建提示词 / 剧本文档'
+                    : '编辑文档'}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditing(false);
+                    setCreatingNew(false);
+                    setFocusBodyOnCreate(false);
+                    setFormError('');
+                  }}
+                  aria-label="取消编辑"
+                  className="text-[#71717A] hover:text-[#18181B]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="mt-5 space-y-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="script-filename"
+                      className="block text-xs font-medium text-[#52525B]"
+                    >
+                      文件名（留空自动生成）
+                    </label>
+                    <div className="mt-1.5 flex h-10 items-center rounded-lg border border-[#E4E4E7] bg-white px-3 focus-within:border-[#18181B]">
+                      <input
+                        id="script-filename"
+                        type="text"
+                        value={draftFileStem}
+                        onChange={(e) => setDraftFileStem(e.target.value)}
+                        placeholder="ep01_scene_prompt"
+                        className="min-w-0 flex-1 bg-transparent font-mono text-xs text-[#18181B] placeholder:text-[#A1A1AA] focus:outline-none"
+                      />
+                      <span className="shrink-0 font-mono text-xs text-[#71717A]">
+                        {!creatingNew && selectedFileParts.ext ? selectedFileParts.ext : '.md'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="script-title"
+                      className="block text-xs font-medium text-[#52525B]"
+                    >
+                      显示标题（留空提取首行）
+                    </label>
+                    <input
+                      id="script-title"
+                      type="text"
+                      value={draftTitle}
+                      onChange={(e) => setDraftTitle(e.target.value)}
+                      placeholder="例如：第一幕 · 雨夜街拍分镜"
+                      className="mt-1.5 h-10 w-full rounded-lg border border-[#E4E4E7] bg-white px-3 text-sm text-[#18181B] placeholder:text-[#A1A1AA] focus:border-[#18181B] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between">
+                    <label
+                      htmlFor="script-content"
+                      className="block text-xs font-medium text-[#52525B]"
+                    >
+                      Markdown / 文本内容
+                    </label>
+                    <span className="font-mono text-[11px] text-[#71717A] tabular-nums">
+                      {draftContent.length} 字符 · {formatFileSize(draftByteSize)}
+                    </span>
+                  </div>
+                  <textarea
+                    ref={bodyTextareaRef}
+                    id="script-content"
+                    rows={14}
+                    value={draftContent}
+                    onChange={(e) => setDraftContent(e.target.value)}
+                    placeholder="直接粘贴提示词、分镜剧本或 Markdown 文档内容…"
+                    className="mt-1.5 w-full rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] p-4 font-mono text-[13px] leading-[1.7] text-[#18181B] placeholder:text-[#A1A1AA] focus:border-[#18181B] focus:bg-white focus:outline-none"
+                  />
+                </div>
+
+                <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[#52525B]">
+                  <input
+                    type="checkbox"
+                    checked={draftFavorite}
+                    onChange={(e) => setDraftFavorite(e.target.checked)}
+                    className="h-4 w-4 rounded border-[#D4D4D8] accent-[#18181B]"
+                  />
+                  设为收藏常用
+                </label>
+
+                {formError && (
+                  <p className="text-xs font-medium text-[#DC2626]">{formError}</p>
+                )}
+
+                <div className="flex items-center justify-end gap-2 border-t border-[#E4E4E7] pt-4">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditing(false);
+                      setCreatingNew(false);
+                      setFocusBodyOnCreate(false);
+                      setFormError('');
+                    }}
+                    className="h-9 rounded-lg border border-[#E4E4E7] bg-white px-4 text-xs font-medium text-[#18181B] hover:border-[#A1A1AA]"
+                  >
+                    取消
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleSave()}
+                    disabled={saving}
+                    className="h-9 rounded-lg bg-[#18181B] px-5 text-xs font-medium text-white hover:bg-[#27272A] disabled:opacity-50"
+                  >
+                    {creatingNew ? '保存为 .md 文档' : '保存修改'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : selectedScript ? (
+            <div className="rounded-xl border border-[#E4E4E7] bg-white p-6 sm:p-8">
+              <div className="flex flex-col gap-4 border-b border-[#E4E4E7] pb-5 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0">
+                  <h2 className="text-2xl font-semibold tracking-tight text-[#18181B]">
+                    {selectedScript.title}
+                  </h2>
+
+                  {/* Filename + file size + inline rename */}
+                  <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px] text-[#71717A]">
+                    <span className="shrink-0">文件：</span>
+                    {renamingFile ? (
+                      <form
+                        className="flex min-w-0 items-center gap-1"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          void submitRenameFile();
+                        }}
+                      >
+                        <div className="flex min-w-0 items-center rounded-md border border-[#18181B] bg-white px-2 py-0.5 font-mono text-[11px] text-[#18181B]">
+                          <input
+                            type="text"
+                            value={fileNameDraft}
+                            onChange={(e) => setFileNameDraft(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Escape') {
+                                e.stopPropagation();
+                                cancelRenameFile();
+                              }
+                            }}
+                            aria-label="新文档文件名"
+                            autoFocus
+                            disabled={savingFileName}
+                            className="h-5 w-40 min-w-[80px] bg-transparent font-mono text-[11px] text-[#18181B] focus:outline-none sm:w-52"
+                          />
+                          <span className="shrink-0 text-[#71717A]">
+                            {selectedFileParts.ext || '.md'}
+                          </span>
+                        </div>
+                        <button
+                          type="submit"
+                          disabled={savingFileName}
+                          aria-label="确认重命名文档"
+                          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#18181B] text-white transition-colors hover:bg-[#27272A] disabled:opacity-50"
+                        >
+                          <Check className="h-3 w-3" strokeWidth={2} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={cancelRenameFile}
+                          disabled={savingFileName}
+                          aria-label="取消重命名文档"
+                          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[#E4E4E7] bg-white text-[#71717A] transition-colors hover:text-[#18181B]"
+                        >
+                          <X className="h-3 w-3" strokeWidth={2} />
+                        </button>
+                      </form>
+                    ) : (
+                      <>
+                        <span
+                          className="truncate font-mono text-[11px] text-[#52525B]"
+                          title={selectedFileName}
+                        >
+                          {selectedFileName}
+                        </span>
+                        <span aria-hidden="true" className="text-[#A1A1AA]">
+                          ·
+                        </span>
+                        <span className="shrink-0 whitespace-nowrap font-mono tabular-nums">
+                          {formatFileSize(selectedByteSize)}
+                        </span>
+                        <span aria-hidden="true" className="text-[#A1A1AA]">
+                          ·
+                        </span>
+                        <span className="shrink-0 whitespace-nowrap tabular-nums">
+                          {selectedLineCount} 行
+                        </span>
+                        <button
+                          type="button"
+                          onClick={startRenameFile}
+                          aria-label="重命名文档"
+                          className="ml-0.5 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-[#71717A] transition-colors hover:bg-[#F4F4F5] hover:text-[#18181B]"
+                        >
+                          <Pencil className="h-3 w-3" strokeWidth={1.75} />
+                          重命名
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onCopyText(selectedScript.content, `已复制「${selectedScript.title}」全文`)
+                    }
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#18181B] px-3.5 text-xs font-medium text-white whitespace-nowrap transition-colors hover:bg-[#27272A]"
+                  >
+                    <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    复制全文
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onDownloadScript(selectedScript)}
+                    aria-label="下载 .md 文件"
+                    title="下载 .md 文件"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E4E4E7] bg-white text-[#52525B] hover:border-[#A1A1AA] hover:text-[#18181B]"
+                  >
+                    <Download className="h-4 w-4" strokeWidth={1.75} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onToggleFavorite(selectedScript.id)}
+                    aria-label={selectedScript.favorite ? '取消收藏' : '收藏'}
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E4E4E7] bg-white text-[#52525B] hover:border-[#A1A1AA] hover:text-[#18181B]"
+                  >
+                    <Heart
+                      className={`h-4 w-4 ${selectedScript.favorite ? 'fill-[#18181B] text-[#18181B]' : ''}`}
+                      strokeWidth={1.75}
+                    />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => startEdit(selectedScript)}
+                    aria-label="编辑文档"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E4E4E7] bg-white text-[#52525B] hover:border-[#A1A1AA] hover:text-[#18181B]"
+                  >
+                    <Pencil className="h-4 w-4" strokeWidth={1.75} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteOpen(true)}
+                    aria-label="删除文档"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E4E4E7] bg-white text-[#71717A] hover:border-[#DC2626] hover:text-[#DC2626]"
+                  >
+                    <Trash2 className="h-4 w-4" strokeWidth={1.75} />
+                  </button>
+                </div>
+              </div>
+
+              <div className="mt-6">
+                <pre className="whitespace-pre-wrap break-words rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] p-5 font-mono text-[13px] leading-[1.75] text-[#18181B]">
+                  {selectedScript.content}
+                </pre>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#D4D4D8] bg-white px-6 py-24 text-center">
+              <p className="text-sm font-medium text-[#18181B]">
+                粘贴一段提示词或导入已有 .md 文档
+              </p>
+              <p className="mt-1 text-xs text-[#71717A]">
+                也可直接把 .md / .txt 文件拖进当前页面
+              </p>
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => startCreate(true)}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#18181B] px-4 text-xs font-medium text-white hover:bg-[#27272A]"
+                >
+                  <ClipboardPaste className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  粘贴新建 .md
+                </button>
+                <button
+                  type="button"
+                  onClick={() => importInputRef.current?.click()}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-4 text-xs font-medium text-[#18181B] hover:border-[#A1A1AA]"
+                >
+                  <Upload className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  导入本地 .md
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+      </div>
+
+      {selectedScript && (
+        <ConfirmDialog
+          open={confirmDeleteOpen}
+          title="删除文档"
+          description={`确定删除「${selectedScript.fileName}」吗？若已连接本地文件夹，scripts/ 下的对应文件也会一并移除。`}
+          confirmLabel="确认删除"
+          destructive
+          onCancel={() => setConfirmDeleteOpen(false)}
+          onConfirm={() => {
+            setConfirmDeleteOpen(false);
+            const nextId = scripts.find((s) => s.id !== selectedScript.id)?.id || null;
+            onDeleteScript(selectedScript.id);
+            setSelectedId(nextId);
+          }}
+        />
+      )}
+    </div>
+  );
+}

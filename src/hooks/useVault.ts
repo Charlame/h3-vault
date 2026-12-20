@@ -3,6 +3,7 @@ import type {
   FaceAsset,
   FaceImage,
   PairingAsset,
+  ScriptAsset,
   SkillAsset,
   SyncState,
   VaultManifest,
@@ -10,13 +11,16 @@ import type {
 import { createSeedVault, DEFAULT_SKILL_CATEGORIES } from '../data/seedVault';
 import {
   clearBlobsInIdb,
+  copyImageBlobToClipboard,
   copyToClipboard,
   createFaceFromImageFile,
   deleteBlobFromIdb,
+  deriveScriptTitle,
   detectFsCapabilities,
   exportVaultZip,
   getBlobFromIdb,
   getExtension,
+  getScriptFileName,
   getSkillFileName,
   importFromFileList,
   importVaultBackupFile,
@@ -26,10 +30,12 @@ import {
   loadManifestFromIdb,
   loadVaultFromDirectory,
   mergeVaults,
+  normalizeManifest,
   parseSkillFromMarkdown,
   promptDirectoryPicker,
   readImageFromDirectory,
   removeImageFromDirectory,
+  removeScriptFromDirectory,
   removeSkillFromDirectory,
   sanitizeFileName,
   saveBlobToIdb,
@@ -41,6 +47,7 @@ import {
   verifyDirPermission,
   writeImageToDirectory,
   writeManifestToDirectory,
+  writeScriptToDirectory,
   writeSkillToDirectory,
   type FileSystemDirectoryHandleLike,
 } from '../lib/storage';
@@ -68,6 +75,7 @@ export function useVault() {
   const [manifest, setManifest] = useState<VaultManifest>(() => createSeedVault());
   const [ready, setReady] = useState(false);
   const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
+  const [imageSizes, setImageSizes] = useState<Record<string, number>>({});
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
   const dirHandleRef = useRef<FileSystemDirectoryHandleLike | null>(null);
@@ -105,6 +113,7 @@ export function useVault() {
     const url = URL.createObjectURL(blob);
     objectUrlsRef.current.set(imageId, url);
     setImageUrls((curr) => ({ ...curr, [imageId]: url }));
+    setImageSizes((curr) => ({ ...curr, [imageId]: blob.size }));
     return url;
   }, []);
 
@@ -121,20 +130,31 @@ export function useVault() {
     }
   }, []);
 
-  // Hydrate image URLs for a manifest from IndexedDB or staticUrl
+  // Hydrate image URLs and actual byte sizes for a manifest from IndexedDB, blobs, or staticUrl
   const hydrateImageUrls = useCallback(
     async (m: VaultManifest, blobsMap?: Map<string, Blob>) => {
       const nextMap: Record<string, string> = {};
+      const nextSizes: Record<string, number> = {};
+      const staticToProbe: { id: string; url: string }[] = [];
+
       for (const face of m.faces) {
         for (const img of face.images) {
+          if (typeof img.sizeBytes === 'number') {
+            nextSizes[img.id] = img.sizeBytes;
+          }
           if (blobsMap?.has(img.id)) {
+            const blob = blobsMap.get(img.id)!;
             const prev = objectUrlsRef.current.get(img.id);
             if (prev) URL.revokeObjectURL(prev);
-            const url = URL.createObjectURL(blobsMap.get(img.id)!);
+            const url = URL.createObjectURL(blob);
             objectUrlsRef.current.set(img.id, url);
             nextMap[img.id] = url;
+            nextSizes[img.id] = blob.size;
           } else if (img.staticUrl && img.source === 'static') {
             nextMap[img.id] = img.staticUrl;
+            if (typeof img.sizeBytes !== 'number') {
+              staticToProbe.push({ id: img.id, url: img.staticUrl });
+            }
           } else {
             const blob = await getBlobFromIdb(img.id);
             if (blob) {
@@ -143,11 +163,46 @@ export function useVault() {
               const url = URL.createObjectURL(blob);
               objectUrlsRef.current.set(img.id, url);
               nextMap[img.id] = url;
+              nextSizes[img.id] = blob.size;
             }
           }
         }
       }
       setImageUrls((curr) => ({ ...curr, ...nextMap }));
+      if (Object.keys(nextSizes).length > 0) {
+        setImageSizes((curr) => ({ ...curr, ...nextSizes }));
+      }
+
+      // Resolve actual byte size for bundled static images without blocking UI render
+      if (staticToProbe.length > 0) {
+        void Promise.all(
+          staticToProbe.map(async ({ id, url }) => {
+            try {
+              const head = await fetch(url, { method: 'HEAD' });
+              const len = head.headers.get('content-length');
+              if (len && Number(len) > 0) {
+                return [id, Number(len)] as const;
+              }
+              const res = await fetch(url);
+              if (res.ok) {
+                const b = await res.blob();
+                return [id, b.size] as const;
+              }
+            } catch {
+              // ignore offline/probe error
+            }
+            return null;
+          })
+        ).then((results) => {
+          const resolved: Record<string, number> = {};
+          for (const item of results) {
+            if (item) resolved[item[0]] = item[1];
+          }
+          if (Object.keys(resolved).length > 0) {
+            setImageSizes((curr) => ({ ...curr, ...resolved }));
+          }
+        });
+      }
     },
     []
   );
@@ -184,8 +239,9 @@ export function useVault() {
           }
           // Saved handle exists but needs user gesture to re-authorize
           if (savedManifest) {
-            setManifest(savedManifest);
-            await hydrateImageUrls(savedManifest);
+            const normalized = normalizeManifest(savedManifest);
+            setManifest(normalized);
+            await hydrateImageUrls(normalized);
           }
           setSyncState((s) => ({
             ...s,
@@ -199,12 +255,13 @@ export function useVault() {
         }
 
         if (savedManifest) {
-          setManifest(savedManifest);
-          await hydrateImageUrls(savedManifest);
+          const normalized = normalizeManifest(savedManifest);
+          setManifest(normalized);
+          await hydrateImageUrls(normalized);
           setSyncState((s) => ({
             ...s,
-            mode: savedManifest.isSample ? 'sample' : 'browser',
-            lastSyncedAt: savedManifest.updatedAt,
+            mode: normalized.isSample ? 'sample' : 'browser',
+            lastSyncedAt: normalized.updatedAt,
           }));
         } else {
           const seed = createSeedVault();
@@ -277,6 +334,14 @@ export function useVault() {
     [imageUrls]
   );
 
+  const getImageSize = useCallback(
+    (img: FaceImage | undefined | null): number | undefined => {
+      if (!img) return undefined;
+      return typeof img.sizeBytes === 'number' ? img.sizeBytes : imageSizes[img.id];
+    },
+    [imageSizes]
+  );
+
   const getBlobForImage = useCallback(async (img: FaceImage): Promise<Blob | null> => {
     const dir = dirHandleRef.current;
     if (dir && img.source === 'fs') {
@@ -309,8 +374,13 @@ export function useVault() {
       dirHandleRef.current = handle;
       await saveDirHandleToIdb(handle);
 
-      const { manifest: dirManifest, discoveredBlobs, newFacesCount, newSkillsCount } =
-        await loadVaultFromDirectory(handle);
+      const {
+        manifest: dirManifest,
+        discoveredBlobs,
+        newFacesCount,
+        newSkillsCount,
+        newScriptsCount,
+      } = await loadVaultFromDirectory(handle);
 
       // Persist discovered blobs in IDB cache too for quick reload
       for (const [id, blob] of discoveredBlobs.entries()) {
@@ -334,6 +404,7 @@ export function useVault() {
       const extra: string[] = [];
       if (newFacesCount > 0) extra.push(`新增 ${newFacesCount} 张脸`);
       if (newSkillsCount > 0) extra.push(`新增 ${newSkillsCount} 条 Skill`);
+      if (newScriptsCount > 0) extra.push(`新增 ${newScriptsCount} 篇剧本`);
       showToast(
         extra.length > 0
           ? `已连接「${handle.name}」，${extra.join('、')}`
@@ -366,15 +437,20 @@ export function useVault() {
     try {
       const granted = await verifyDirPermission(handle, true);
       if (!granted) throw new Error('授权未通过，请重新选择目录。');
-      const { manifest: dirManifest, discoveredBlobs, newFacesCount, newSkillsCount } =
-        await loadVaultFromDirectory(handle);
+      const {
+        manifest: dirManifest,
+        discoveredBlobs,
+        newFacesCount,
+        newSkillsCount,
+        newScriptsCount,
+      } = await loadVaultFromDirectory(handle);
       for (const [id, blob] of discoveredBlobs.entries()) {
         await saveBlobToIdb(id, blob).catch(() => {});
       }
       setManifest(dirManifest);
       await saveManifestToIdb(dirManifest);
       await hydrateImageUrls(dirManifest, discoveredBlobs);
-      if (newFacesCount > 0 || newSkillsCount > 0) {
+      if (newFacesCount > 0 || newSkillsCount > 0 || newScriptsCount > 0) {
         await writeManifestToDirectory(handle, dirManifest);
       }
       setSyncState((s) => ({
@@ -411,11 +487,16 @@ export function useVault() {
           }
           return;
         }
-        const { manifest: dirManifest, discoveredBlobs, newFacesCount, newSkillsCount } =
-          await loadVaultFromDirectory(handle);
+        const {
+          manifest: dirManifest,
+          discoveredBlobs,
+          newFacesCount,
+          newSkillsCount,
+          newScriptsCount,
+        } = await loadVaultFromDirectory(handle);
 
         // In silent focus-sync, only update state if new files were actually discovered
-        if (silent && newFacesCount === 0 && newSkillsCount === 0) {
+        if (silent && newFacesCount === 0 && newSkillsCount === 0 && newScriptsCount === 0) {
           return;
         }
 
@@ -425,7 +506,7 @@ export function useVault() {
         setManifest(dirManifest);
         await saveManifestToIdb(dirManifest);
         await hydrateImageUrls(dirManifest, discoveredBlobs);
-        if (newFacesCount > 0 || newSkillsCount > 0) {
+        if (newFacesCount > 0 || newSkillsCount > 0 || newScriptsCount > 0) {
           await writeManifestToDirectory(handle, dirManifest);
         }
         setSyncState((s) => ({
@@ -435,10 +516,11 @@ export function useVault() {
           permissionNeeded: false,
         }));
 
-        if (newFacesCount > 0 || newSkillsCount > 0) {
+        if (newFacesCount > 0 || newSkillsCount > 0 || newScriptsCount > 0) {
           const parts: string[] = [];
           if (newFacesCount > 0) parts.push(`${newFacesCount} 张新脸`);
           if (newSkillsCount > 0) parts.push(`${newSkillsCount} 条新 Skill`);
+          if (newScriptsCount > 0) parts.push(`${newScriptsCount} 篇新剧本`);
           showToast(`已自动识别 ${parts.join('、')}`);
         } else if (!silent) {
           showToast('目录已是最新，未发现新文件');
@@ -494,6 +576,9 @@ export function useVault() {
       for (const skill of manifest.skills) {
         await writeSkillToDirectory(handle, skill);
       }
+      for (const script of manifest.scripts || []) {
+        await writeScriptToDirectory(handle, script);
+      }
       await writeManifestToDirectory(handle, manifest);
       setSyncState((s) => ({
         ...s,
@@ -534,7 +619,15 @@ export function useVault() {
           await saveBlobToIdb(id, blob);
           registerBlobUrl(id, blob);
         }
-        const next = mode === 'replace' ? incoming : mergeVaults(manifest.isSample ? { ...incoming, faces: [], skills: [], pairings: [] } : manifest, incoming);
+        const next =
+          mode === 'replace'
+            ? incoming
+            : mergeVaults(
+                manifest.isSample
+                  ? { ...incoming, faces: [], skills: [], scripts: [], pairings: [] }
+                  : manifest,
+                incoming
+              );
         await persistManifest({ ...next, isSample: false });
         setSyncState((s) => ({
           ...s,
@@ -594,7 +687,9 @@ export function useVault() {
           mode === 'replace'
             ? incoming
             : mergeVaults(
-                manifest.isSample ? { ...incoming, faces: [], skills: [], pairings: [] } : manifest,
+                manifest.isSample
+                  ? { ...incoming, faces: [], skills: [], scripts: [], pairings: [] }
+                  : manifest,
                 incoming
               );
         await persistManifest({ ...next, isSample: false });
@@ -633,6 +728,7 @@ export function useVault() {
     }
     objectUrlsRef.current.clear();
     setImageUrls({});
+    setImageSizes({});
     const empty: VaultManifest = {
       schemaVersion: 1,
       updatedAt: new Date().toISOString(),
@@ -640,6 +736,7 @@ export function useVault() {
       skillCategories: [...DEFAULT_SKILL_CATEGORIES],
       faces: [],
       skills: [],
+      scripts: [],
       pairings: [],
     };
     await persistManifest(empty);
@@ -687,6 +784,7 @@ export function useVault() {
           fileName,
           label: label.trim() || `参考图 ${input.existingImages.length + i + 1}`,
           isCover,
+          sizeBytes: file.size,
           source: canWriteDir ? 'fs' : 'blob',
           addedAt: now,
         });
@@ -752,6 +850,7 @@ export function useVault() {
           fileName,
           label: file.name.replace(/\.[^.]+$/, '') || `参考图 ${target.images.length + i + 1}`,
           isCover: target.images.length === 0 && i === 0,
+          sizeBytes: file.size,
           source: canWriteDir ? 'fs' : 'blob',
           addedAt: now,
         });
@@ -842,6 +941,214 @@ export function useVault() {
       showToast(`已删除「${target.name}」`);
     },
     [manifest, persistManifest, revokeBlobUrl, showToast]
+  );
+
+  const mergeFacesIntoFolder = useCallback(
+    async (faceIds: string[], rawFolderName: string): Promise<FaceAsset | null> => {
+      const uniqueIds = Array.from(new Set(faceIds));
+      const targets = uniqueIds
+        .map((id) => manifest.faces.find((f) => f.id === id))
+        .filter((f): f is FaceAsset => Boolean(f));
+      if (targets.length < 2) {
+        showToast('请至少选择 2 个角色卡片进行合并', 'error');
+        return null;
+      }
+
+      const displayName = rawFolderName.trim() || targets[0].name;
+      const folderSlug = sanitizeFileName(displayName, `group_${Date.now().toString(36)}`);
+      const primary = targets.find((f) => f.favorite) || targets[0];
+      const now = new Date().toISOString();
+
+      const dir = dirHandleRef.current;
+      const canWriteDir = dir ? await verifyDirPermission(dir, false).catch(() => false) : false;
+
+      // Track existing paths across OTHER faces to avoid accidental collision
+      const selectedSet = new Set(targets.map((t) => t.id));
+      const takenPaths = new Set<string>();
+      for (const f of manifest.faces) {
+        if (selectedSet.has(f.id)) continue;
+        for (const img of f.images) {
+          takenPaths.add(img.fileName.replace(/\\/g, '/').toLowerCase());
+        }
+      }
+
+      const mergedImages: FaceImage[] = [];
+      for (const face of targets) {
+        for (const img of face.images) {
+          const { stem, ext } = splitFilePath(img.fileName);
+          let nextFileName = `${folderSlug}/${stem}${ext}`;
+          let counter = 2;
+          while (takenPaths.has(nextFileName.toLowerCase())) {
+            nextFileName = `${folderSlug}/${stem}_${counter}${ext}`;
+            counter += 1;
+          }
+          takenPaths.add(nextFileName.toLowerCase());
+
+          const oldNormalized = img.fileName.replace(/\\/g, '/');
+          if (canWriteDir && dir && oldNormalized !== nextFileName) {
+            try {
+              const blob = await getBlobForImage(img);
+              if (blob) {
+                await writeImageToDirectory(dir, nextFileName, blob);
+                await removeImageFromDirectory(dir, img.fileName);
+              }
+            } catch {
+              // keep original path if disk move fails
+              nextFileName = img.fileName;
+            }
+          }
+
+          mergedImages.push({
+            ...img,
+            fileName: nextFileName,
+            label: img.label || face.name,
+            isCover: mergedImages.length === 0,
+            source: canWriteDir ? 'fs' : img.source,
+          });
+        }
+      }
+
+      const mergedTags = Array.from(
+        new Set(targets.flatMap((t) => t.tags).filter(Boolean))
+      );
+      const mergedNotes = Array.from(
+        new Set(targets.map((t) => t.notes.trim()).filter(Boolean))
+      ).join('\n');
+
+      const mergedFace: FaceAsset = {
+        ...primary,
+        name: displayName,
+        tags: mergedTags,
+        notes: mergedNotes,
+        favorite: targets.some((t) => t.favorite),
+        images: mergedImages,
+        updatedAt: now,
+      };
+
+      const nextFaces = [
+        mergedFace,
+        ...manifest.faces.filter((f) => !selectedSet.has(f.id)),
+      ];
+
+      // Redirect any pairings from merged secondary faces to primary.id
+      const nextPairings = manifest.pairings.map((p) =>
+        selectedSet.has(p.faceId) && p.faceId !== primary.id
+          ? { ...p, faceId: primary.id, updatedAt: now }
+          : p
+      );
+
+      await persistManifest({
+        ...manifest,
+        isSample: false,
+        faces: nextFaces,
+        pairings: nextPairings,
+      });
+
+      showToast(
+        canWriteDir
+          ? `已合并 ${targets.length} 项到「faces/${folderSlug}/」（共 ${mergedImages.length} 张）`
+          : `已合并为一个角色分组「${displayName}」（共 ${mergedImages.length} 张）`
+      );
+      return mergedFace;
+    },
+    [getBlobForImage, manifest, persistManifest, showToast]
+  );
+
+  const splitImageOutOfFace = useCallback(
+    async (faceId: string, imageId: string): Promise<FaceAsset | null> => {
+      const target = manifest.faces.find((f) => f.id === faceId);
+      const img = target?.images.find((i) => i.id === imageId);
+      if (!target || !img || target.images.length <= 1) return null;
+
+      const now = new Date().toISOString();
+      const { dir: oldDir, stem, ext } = splitFilePath(img.fileName);
+      const takenPaths = new Set<string>();
+      for (const f of manifest.faces) {
+        for (const other of f.images) {
+          if (other.id !== img.id) {
+            takenPaths.add(other.fileName.replace(/\\/g, '/').toLowerCase());
+          }
+        }
+      }
+
+      let nextFileName = oldDir ? `${stem}${ext}` : img.fileName;
+      if (oldDir) {
+        let counter = 2;
+        while (takenPaths.has(nextFileName.toLowerCase())) {
+          nextFileName = `${stem}_${counter}${ext}`;
+          counter += 1;
+        }
+      }
+
+      const dir = dirHandleRef.current;
+      const canWriteDir = dir ? await verifyDirPermission(dir, false).catch(() => false) : false;
+      if (canWriteDir && dir && nextFileName !== img.fileName) {
+        try {
+          const blob = await getBlobForImage(img);
+          if (blob) {
+            await writeImageToDirectory(dir, nextFileName, blob);
+            await removeImageFromDirectory(dir, img.fileName);
+          }
+        } catch {
+          nextFileName = img.fileName;
+        }
+      }
+
+      const standaloneFace: FaceAsset = {
+        id: uid('face'),
+        name: img.label || stem.replace(/[_-]+/g, ' ').trim() || target.name,
+        model: target.model,
+        tags: [...target.tags],
+        notes: '',
+        favorite: false,
+        images: [
+          {
+            ...img,
+            fileName: nextFileName,
+            isCover: true,
+            source: canWriteDir ? 'fs' : img.source,
+          },
+        ],
+        params: { ...target.params },
+        createdAt: now,
+        updatedAt: now,
+      };
+
+      let remaining = target.images.filter((i) => i.id !== imageId);
+      if (!remaining.some((i) => i.isCover)) {
+        remaining = [{ ...remaining[0], isCover: true }, ...remaining.slice(1)];
+      }
+
+      const nextFaces = [
+        standaloneFace,
+        ...manifest.faces.map((f) =>
+          f.id === faceId ? { ...f, images: remaining, updatedAt: now } : f
+        ),
+      ];
+
+      await persistManifest({ ...manifest, isSample: false, faces: nextFaces });
+      showToast(`已拆分出独立卡片「${standaloneFace.name}」`);
+      return standaloneFace;
+    },
+    [getBlobForImage, manifest, persistManifest, showToast]
+  );
+
+  const copyFaceImage = useCallback(
+    async (img: FaceImage): Promise<boolean> => {
+      const blob = await getBlobForImage(img);
+      if (!blob) {
+        showToast('未读取到图片文件', 'error');
+        return false;
+      }
+      const ok = await copyImageBlobToClipboard(blob);
+      if (ok) {
+        showToast('已复制图片，可直接 Ctrl+V 粘贴到其他应用');
+      } else {
+        showToast('当前浏览器不支持直接复制图片，请直接拖拽或保存文件', 'error');
+      }
+      return ok;
+    },
+    [getBlobForImage, showToast]
   );
 
   // ---------------- Skills CRUD ----------------
@@ -1094,6 +1401,254 @@ export function useVault() {
     [manifest, persistManifest, showToast]
   );
 
+  // ---------------- Scripts (Prompt / Storyboard MD) CRUD ----------------
+
+  const saveScript = useCallback(
+    async (input: {
+      id?: string;
+      fileName?: string;
+      title?: string;
+      content: string;
+      favorite?: boolean;
+    }): Promise<ScriptAsset> => {
+      const now = new Date().toISOString();
+      const existingList = manifest.scripts || [];
+      const scriptId = input.id || uid('script');
+      const existing = existingList.find((s) => s.id === scriptId);
+
+      // Ensure unique .md/.txt filename when creating
+      let targetFileName = existing ? getScriptFileName(existing) : '';
+      if (input.fileName && input.fileName.trim()) {
+        const { stem, ext } = splitFilePath(input.fileName.trim());
+        const cleanStem = sanitizeFileName(stem, 'script');
+        const safeExt = /\.(md|markdown|txt)$/i.test(ext) ? ext.toLowerCase() : '.md';
+        targetFileName = `${cleanStem}${safeExt}`;
+      } else if (!targetFileName) {
+        const autoStem = sanitizeFileName(
+          input.title?.trim() || deriveScriptTitle(input.content, 'script'),
+          `script_${Date.now().toString(36)}`
+        );
+        targetFileName = `${autoStem}.md`;
+      }
+
+      if (!existing) {
+        const taken = new Set(existingList.map((s) => getScriptFileName(s).toLowerCase()));
+        if (taken.has(targetFileName.toLowerCase())) {
+          const { stem, ext } = splitFilePath(targetFileName);
+          let n = 2;
+          while (taken.has(`${stem}_${n}${ext || '.md'}`.toLowerCase())) {
+            n += 1;
+          }
+          targetFileName = `${stem}_${n}${ext || '.md'}`;
+        }
+      }
+
+      const nextTitle =
+        input.title?.trim() || deriveScriptTitle(input.content, targetFileName);
+
+      const nextScript: ScriptAsset = {
+        id: scriptId,
+        fileName: targetFileName,
+        title: nextTitle,
+        content: input.content,
+        favorite: input.favorite ?? existing?.favorite ?? false,
+        createdAt: existing?.createdAt || now,
+        updatedAt: now,
+      };
+
+      const oldFileName = existing ? getScriptFileName(existing) : null;
+      const dir = dirHandleRef.current;
+      const canWriteDir = dir ? await verifyDirPermission(dir, false).catch(() => false) : false;
+      if (canWriteDir && dir) {
+        await writeScriptToDirectory(dir, nextScript).catch(() => {});
+        if (oldFileName && oldFileName.toLowerCase() !== nextScript.fileName.toLowerCase()) {
+          await removeScriptFromDirectory(dir, oldFileName).catch(() => {});
+        }
+      }
+
+      const nextScripts = existing
+        ? existingList.map((s) => (s.id === scriptId ? nextScript : s))
+        : [nextScript, ...existingList];
+
+      await persistManifest({
+        ...manifest,
+        isSample: false,
+        scripts: nextScripts,
+      });
+      showToast(
+        existing
+          ? `已保存「${nextScript.fileName}」`
+          : canWriteDir
+            ? `已新建本地文件「scripts/${nextScript.fileName}」`
+            : `已新建「${nextScript.fileName}」`
+      );
+      return nextScript;
+    },
+    [manifest, persistManifest, showToast]
+  );
+
+  const renameScriptFile = useCallback(
+    async (scriptId: string, rawNewStem: string): Promise<boolean> => {
+      const existingList = manifest.scripts || [];
+      const script = existingList.find((s) => s.id === scriptId);
+      if (!script) return false;
+
+      const oldFileName = getScriptFileName(script);
+      const { stem: oldStem, ext } = splitFilePath(oldFileName);
+      const safeExt = ext || '.md';
+      const cleanedStem = sanitizeFileName(rawNewStem, '');
+      if (!cleanedStem) {
+        showToast('文件名不能为空或仅包含非法字符', 'error');
+        return false;
+      }
+      if (cleanedStem === oldStem) {
+        return true;
+      }
+
+      const nextFileName = `${cleanedStem}${safeExt}`;
+      const conflict = existingList.some(
+        (other) =>
+          other.id !== script.id &&
+          getScriptFileName(other).toLowerCase() === nextFileName.toLowerCase()
+      );
+      if (conflict) {
+        showToast(`已存在同名文档「${nextFileName}」`, 'error');
+        return false;
+      }
+
+      const nextScript: ScriptAsset = {
+        ...script,
+        fileName: nextFileName,
+        updatedAt: new Date().toISOString(),
+      };
+
+      const dirHandle = dirHandleRef.current;
+      const canWriteDir = dirHandle
+        ? await verifyDirPermission(dirHandle, false).catch(() => false)
+        : false;
+      if (canWriteDir && dirHandle) {
+        try {
+          await writeScriptToDirectory(dirHandle, nextScript);
+          await removeScriptFromDirectory(dirHandle, oldFileName);
+        } catch {
+          showToast('修改本地文档文件名失败', 'error');
+          return false;
+        }
+      }
+
+      const nextScripts = existingList.map((s) => (s.id === scriptId ? nextScript : s));
+      await persistManifest({ ...manifest, isSample: false, scripts: nextScripts });
+      showToast(
+        canWriteDir
+          ? `已重命名本地文件为「${nextFileName}」`
+          : `已修改文件名为「${nextFileName}」`
+      );
+      return true;
+    },
+    [manifest, persistManifest, showToast]
+  );
+
+  const toggleScriptFavorite = useCallback(
+    async (scriptId: string) => {
+      const existingList = manifest.scripts || [];
+      const nextScripts = existingList.map((s) =>
+        s.id === scriptId
+          ? { ...s, favorite: !s.favorite, updatedAt: new Date().toISOString() }
+          : s
+      );
+      await persistManifest({ ...manifest, scripts: nextScripts });
+    },
+    [manifest, persistManifest]
+  );
+
+  const deleteScript = useCallback(
+    async (scriptId: string) => {
+      const existingList = manifest.scripts || [];
+      const target = existingList.find((s) => s.id === scriptId);
+      if (!target) return;
+      const dir = dirHandleRef.current;
+      if (dir && (await verifyDirPermission(dir, false).catch(() => false))) {
+        await removeScriptFromDirectory(dir, getScriptFileName(target)).catch(() => {});
+      }
+      const nextScripts = existingList.filter((s) => s.id !== scriptId);
+      await persistManifest({ ...manifest, isSample: false, scripts: nextScripts });
+      showToast(`已删除「${target.fileName}」`);
+    },
+    [manifest, persistManifest, showToast]
+  );
+
+  const importScriptFiles = useCallback(
+    async (files: File[]): Promise<number> => {
+      const valid = files.filter((f) => isSkillFileName(f.name) || f.name.toLowerCase().endsWith('.md') || f.name.toLowerCase().endsWith('.txt'));
+      if (valid.length === 0) {
+        showToast('请选择 .md 或 .txt 文档', 'error');
+        return 0;
+      }
+
+      const now = new Date().toISOString();
+      const existingList = manifest.isSample ? [] : manifest.scripts || [];
+      const taken = new Set(existingList.map((s) => getScriptFileName(s).toLowerCase()));
+      const dir = dirHandleRef.current;
+      const canWriteDir = dir ? await verifyDirPermission(dir, false).catch(() => false) : false;
+
+      const added: ScriptAsset[] = [];
+      for (const file of valid) {
+        const text = await file.text();
+        let fileName = file.name;
+        if (taken.has(fileName.toLowerCase())) {
+          const { stem, ext } = splitFilePath(fileName);
+          let n = 2;
+          while (taken.has(`${stem}_${n}${ext || '.md'}`.toLowerCase())) {
+            n += 1;
+          }
+          fileName = `${stem}_${n}${ext || '.md'}`;
+        }
+        taken.add(fileName.toLowerCase());
+
+        const script: ScriptAsset = {
+          id: uid('script'),
+          fileName,
+          title: deriveScriptTitle(text, fileName),
+          content: text,
+          favorite: false,
+          createdAt: now,
+          updatedAt: now,
+        };
+        if (canWriteDir && dir) {
+          await writeScriptToDirectory(dir, script).catch(() => {});
+        }
+        added.push(script);
+      }
+
+      const nextBase = manifest.isSample
+        ? { ...manifest, isSample: false, faces: [], skills: [], scripts: [], pairings: [] }
+        : manifest;
+
+      await persistManifest({
+        ...nextBase,
+        isSample: false,
+        scripts: [...added, ...(nextBase.scripts || [])],
+      });
+      showToast(
+        canWriteDir
+          ? `已导入 ${added.length} 篇文档到 scripts/ 目录`
+          : `已导入 ${added.length} 篇文档`
+      );
+      return added.length;
+    },
+    [manifest, persistManifest, showToast]
+  );
+
+  const downloadScriptFile = useCallback(
+    (script: ScriptAsset) => {
+      const fileName = getScriptFileName(script);
+      const blob = new Blob([script.content], { type: 'text/markdown;charset=utf-8' });
+      triggerDownloadBlob(blob, fileName);
+      showToast(`已下载「${fileName}」`);
+    },
+    [showToast]
+  );
+
   // ---------------- Pairings CRUD ----------------
 
   const savePairing = useCallback(
@@ -1164,8 +1719,8 @@ export function useVault() {
   );
 
   const quickImportDroppedFiles = useCallback(
-    async (files: File[]) => {
-      if (files.length === 0) return { facesAdded: 0, skillsAdded: 0 };
+    async (files: File[], preferScripts = false) => {
+      if (files.length === 0) return { facesAdded: 0, skillsAdded: 0, scriptsAdded: 0 };
 
       // If user dropped a single .zip or vault.json backup, restore it cleanly
       const backupFile = files.find(
@@ -1173,7 +1728,7 @@ export function useVault() {
       );
       if (backupFile && files.length === 1) {
         await importBackupFile(backupFile, 'merge');
-        return { facesAdded: 0, skillsAdded: 0 };
+        return { facesAdded: 0, skillsAdded: 0, scriptsAdded: 0 };
       }
 
       const dir = dirHandleRef.current;
@@ -1182,6 +1737,7 @@ export function useVault() {
 
       const addedFaces: FaceAsset[] = [];
       const addedSkills: SkillAsset[] = [];
+      const addedScripts: ScriptAsset[] = [];
 
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
@@ -1203,38 +1759,56 @@ export function useVault() {
               imgId,
               displayName,
               canWriteDir ? 'fs' : 'blob',
-              '拖入导入'
+              '拖入导入',
+              file.size
             )
           );
         } else if (isSkillFileName(file.name)) {
           const text = await file.text();
-          const parsed = parseSkillFromMarkdown(text, file.name);
-          const skill: SkillAsset = {
-            id: parsed.id || uid('skill'),
-            name: parsed.name,
-            category: parsed.category || '工作流模板',
-            model: parsed.model || '通用',
-            tags: parsed.tags || [],
-            content: parsed.content,
-            notes: parsed.notes || '',
-            favorite: Boolean(parsed.favorite),
-            createdAt: parsed.updatedAt || now,
-            updatedAt: parsed.updatedAt || now,
-          };
-          if (canWriteDir && dir) {
-            await writeSkillToDirectory(dir, skill).catch(() => {});
+          if (preferScripts) {
+            const script: ScriptAsset = {
+              id: uid('script'),
+              fileName: file.name,
+              title: deriveScriptTitle(text, file.name),
+              content: text,
+              favorite: false,
+              createdAt: now,
+              updatedAt: now,
+            };
+            if (canWriteDir && dir) {
+              await writeScriptToDirectory(dir, script).catch(() => {});
+            }
+            addedScripts.push(script);
+          } else {
+            const parsed = parseSkillFromMarkdown(text, file.name);
+            const skill: SkillAsset = {
+              id: parsed.id || uid('skill'),
+              fileName: file.name,
+              name: parsed.name,
+              category: parsed.category || '工作流模板',
+              model: parsed.model || '通用',
+              tags: parsed.tags || [],
+              content: parsed.content,
+              notes: parsed.notes || '',
+              favorite: Boolean(parsed.favorite),
+              createdAt: parsed.updatedAt || now,
+              updatedAt: parsed.updatedAt || now,
+            };
+            if (canWriteDir && dir) {
+              await writeSkillToDirectory(dir, skill).catch(() => {});
+            }
+            addedSkills.push(skill);
           }
-          addedSkills.push(skill);
         }
       }
 
-      if (addedFaces.length === 0 && addedSkills.length === 0) {
-        showToast('未识别到可导入的图片、Skill (.md/.txt) 或备份包', 'error');
-        return { facesAdded: 0, skillsAdded: 0 };
+      if (addedFaces.length === 0 && addedSkills.length === 0 && addedScripts.length === 0) {
+        showToast('未识别到可导入的图片、Markdown (.md/.txt) 或备份包', 'error');
+        return { facesAdded: 0, skillsAdded: 0, scriptsAdded: 0 };
       }
 
       const nextBase = manifest.isSample
-        ? { ...manifest, isSample: false, faces: [], skills: [], pairings: [] }
+        ? { ...manifest, isSample: false, faces: [], skills: [], scripts: [], pairings: [] }
         : manifest;
 
       await persistManifest({
@@ -1242,17 +1816,23 @@ export function useVault() {
         isSample: false,
         faces: [...addedFaces, ...nextBase.faces],
         skills: [...addedSkills, ...nextBase.skills],
+        scripts: [...addedScripts, ...(nextBase.scripts || [])],
       });
 
       const parts: string[] = [];
       if (addedFaces.length > 0) parts.push(`${addedFaces.length} 张脸图`);
       if (addedSkills.length > 0) parts.push(`${addedSkills.length} 条 Skill`);
+      if (addedScripts.length > 0) parts.push(`${addedScripts.length} 篇剧本`);
       showToast(
         canWriteDir
           ? `已导入并写入本地目录：${parts.join('、')}`
           : `已导入 ${parts.join('、')}`
       );
-      return { facesAdded: addedFaces.length, skillsAdded: addedSkills.length };
+      return {
+        facesAdded: addedFaces.length,
+        skillsAdded: addedSkills.length,
+        scriptsAdded: addedScripts.length,
+      };
     },
     [importBackupFile, manifest, persistManifest, registerBlobUrl, showToast]
   );
@@ -1263,6 +1843,7 @@ export function useVault() {
     syncState,
     toast,
     getImageUrl,
+    getImageSize,
     copyText,
     showToast,
     connectDirectory,
@@ -1282,6 +1863,9 @@ export function useVault() {
     setFaceCoverImage,
     removeFaceImage,
     renameFaceImageFile,
+    mergeFacesIntoFolder,
+    splitImageOutOfFace,
+    copyFaceImage,
     toggleFaceFavorite,
     deleteFace,
     saveSkill,
@@ -1290,6 +1874,12 @@ export function useVault() {
     deleteSkill,
     addSkillCategory,
     removeSkillCategory,
+    saveScript,
+    renameScriptFile,
+    toggleScriptFavorite,
+    deleteScript,
+    importScriptFiles,
+    downloadScriptFile,
     savePairing,
     togglePairingFavorite,
     deletePairing,

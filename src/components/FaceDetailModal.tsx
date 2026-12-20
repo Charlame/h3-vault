@@ -4,7 +4,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  FolderOutput,
   Heart,
+  Image as ImageIcon,
   Link2,
   Pencil,
   Plus,
@@ -14,7 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import type { FaceAsset, FaceImage, PairingAsset, SkillAsset } from '../types/vault';
-import { formatCombinedPrompt, splitFilePath } from '../lib/storage';
+import { formatCombinedPrompt, formatFileSize, prepareImageDragOut, splitFilePath } from '../lib/storage';
 import { PortraitImage } from './PortraitImage';
 import { ConfirmDialog } from './ConfirmDialog';
 
@@ -23,6 +25,7 @@ interface FaceDetailModalProps {
   skills: SkillAsset[];
   pairings: PairingAsset[];
   getImageUrl: (img: FaceImage | undefined) => string | undefined;
+  getImageSize?: (img: FaceImage | undefined) => number | undefined;
   onClose: () => void;
   onEdit: (face: FaceAsset) => void;
   onDelete: (faceId: string) => void;
@@ -31,6 +34,8 @@ interface FaceDetailModalProps {
   onSetCover: (faceId: string, imageId: string) => void;
   onRemoveImage: (faceId: string, imageId: string) => void;
   onRenameImage: (faceId: string, imageId: string, newStem: string) => Promise<boolean>;
+  onCopyImage?: (img: FaceImage) => Promise<boolean>;
+  onSplitImage?: (faceId: string, imageId: string) => Promise<FaceAsset | null>;
   onCopyText: (text: string, label?: string) => void;
   onOpenSkill: (skillId: string) => void;
   onCreatePairing: (faceId: string, skillIds: string[], name: string) => void;
@@ -42,6 +47,7 @@ export function FaceDetailModal({
   skills,
   pairings,
   getImageUrl,
+  getImageSize,
   onClose,
   onEdit,
   onDelete,
@@ -50,6 +56,8 @@ export function FaceDetailModal({
   onSetCover,
   onRemoveImage,
   onRenameImage,
+  onCopyImage,
+  onSplitImage,
   onCopyText,
   onOpenSkill,
   onCreatePairing,
@@ -63,6 +71,7 @@ export function FaceDetailModal({
   const [imageNameDraft, setImageNameDraft] = useState('');
   const [savingImageName, setSavingImageName] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const internalDragRef = useRef(false);
 
   useEffect(() => {
     if (!face) return;
@@ -105,6 +114,9 @@ export function FaceDetailModal({
 
   const activeImg = face.images[activeIndex] || face.images[0];
   const activeFileParts = activeImg ? splitFilePath(activeImg.fileName) : { dir: '', stem: '', ext: '' };
+  const activeFileSizeLabel = formatFileSize(
+    activeImg ? (getImageSize ? getImageSize(activeImg) : activeImg.sizeBytes) : undefined
+  );
   const relatedPairings = pairings.filter((p) => p.faceId === face.id);
 
   const startRenameImage = () => {
@@ -182,11 +194,14 @@ export function FaceDetailModal({
               dragOver ? 'ring-2 ring-inset ring-[#2563EB]' : ''
             }`}
             onDragOver={(e) => {
+              if (internalDragRef.current) return;
+              if (!Array.from(e.dataTransfer.types).includes('Files')) return;
               e.preventDefault();
               setDragOver(true);
             }}
             onDragLeave={() => setDragOver(false)}
             onDrop={(e) => {
+              if (internalDragRef.current) return;
               e.preventDefault();
               setDragOver(false);
               handleFiles(e.dataTransfer.files);
@@ -260,6 +275,16 @@ export function FaceDetailModal({
                         >
                           {activeImg.fileName}
                         </span>
+                        {activeFileSizeLabel && (
+                          <>
+                            <span aria-hidden="true" className="shrink-0 text-[#A1A1AA]">
+                              ·
+                            </span>
+                            <span className="shrink-0 whitespace-nowrap font-mono text-[11px] text-[#71717A] tabular-nums">
+                              {activeFileSizeLabel}
+                            </span>
+                          </>
+                        )}
                         <button
                           type="button"
                           onClick={startRenameImage}
@@ -278,6 +303,17 @@ export function FaceDetailModal({
                 )}
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
+                {activeImg && onCopyImage && (
+                  <button
+                    type="button"
+                    onClick={() => void onCopyImage(activeImg)}
+                    title="复制图片（可直接 Ctrl+V 粘贴到其他应用）"
+                    className="inline-flex h-8 items-center gap-1 rounded-md border border-[#E4E4E7] bg-white px-2.5 text-xs font-medium text-[#18181B] transition-colors hover:border-[#A1A1AA]"
+                  >
+                    <ImageIcon className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    <span className="hidden sm:inline">复制图</span>
+                  </button>
+                )}
                 {activeImg && !activeImg.isCover && (
                   <button
                     type="button"
@@ -286,6 +322,17 @@ export function FaceDetailModal({
                   >
                     <Star className="h-3 w-3" strokeWidth={1.75} />
                     设为封面
+                  </button>
+                )}
+                {activeImg && face.images.length > 1 && onSplitImage && (
+                  <button
+                    type="button"
+                    onClick={() => void onSplitImage(face.id, activeImg.id)}
+                    aria-label="拆分为独立角色卡片"
+                    title="从当前角色文件夹拆分为独立卡片"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#E4E4E7] bg-white text-[#52525B] transition-colors hover:border-[#18181B] hover:text-[#18181B]"
+                  >
+                    <FolderOutput className="h-3.5 w-3.5" strokeWidth={1.75} />
                   </button>
                 )}
                 {activeImg && face.images.length > 1 && (
@@ -316,7 +363,17 @@ export function FaceDetailModal({
                 alt={face.name}
                 fallbackTitle={face.name}
                 className="flex h-full max-h-[60vh] w-full items-center justify-center rounded-lg bg-transparent lg:max-h-[70vh]"
-                imgClassName="max-h-full max-w-full rounded-lg object-contain"
+                imgClassName="max-h-full max-w-full cursor-grab rounded-lg object-contain active:cursor-grabbing"
+                draggable={Boolean(activeImg && getImageUrl(activeImg))}
+                onDragStart={(e) => {
+                  if (!activeImg) return;
+                  internalDragRef.current = true;
+                  e.stopPropagation();
+                  prepareImageDragOut(e.dataTransfer, getImageUrl(activeImg), activeImg.fileName);
+                }}
+                onDragEnd={() => {
+                  internalDragRef.current = false;
+                }}
               />
 
               {face.images.length > 1 && (
@@ -361,6 +418,15 @@ export function FaceDetailModal({
                     src={getImageUrl(img)}
                     alt={img.label}
                     className="h-full w-full"
+                    draggable={Boolean(getImageUrl(img))}
+                    onDragStart={(e) => {
+                      internalDragRef.current = true;
+                      e.stopPropagation();
+                      prepareImageDragOut(e.dataTransfer, getImageUrl(img), img.fileName);
+                    }}
+                    onDragEnd={() => {
+                      internalDragRef.current = false;
+                    }}
                   />
                   {img.isCover && (
                     <span className="absolute bottom-0 inset-x-0 bg-black/65 py-0.5 text-center text-[9px] font-medium text-white">

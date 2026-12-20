@@ -2,7 +2,7 @@ export type ModelTag = 'H3' | 'H3 Image' | '通用';
 
 export type FaceModelTag = 'H3' | 'H3 Image';
 
-export type ActiveTab = 'overview' | 'faces' | 'skills' | 'pairings';
+export type ActiveTab = 'overview' | 'faces' | 'skills' | 'scripts' | 'pairings';
 
 export interface FaceImage {
   id: string;
@@ -10,6 +10,8 @@ export interface FaceImage {
   fileName: string;
   label: string;
   isCover: boolean;
+  /** Actual image file size in bytes (when known) */
+  sizeBytes?: number;
   /** Static bundled asset URL for sample items or external fallback */
   staticUrl?: string;
   /** 'blob' when stored in IndexedDB, 'fs' when read from connected folder, 'static' when bundled */
@@ -57,6 +59,17 @@ export interface SkillAsset {
   updatedAt: string;
 }
 
+export interface ScriptAsset {
+  id: string;
+  /** Filename inside scripts/ directory, e.g. "scene_01.md" */
+  fileName: string;
+  title: string;
+  content: string;
+  favorite: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface PairingAsset {
   id: string;
   name: string;
@@ -75,6 +88,7 @@ export interface VaultManifest {
   skillCategories: string[];
   faces: FaceAsset[];
   skills: SkillAsset[];
+  scripts: ScriptAsset[];
   pairings: PairingAsset[];
 }
 

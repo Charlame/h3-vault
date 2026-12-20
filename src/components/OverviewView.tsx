@@ -15,10 +15,12 @@ import { PWAInstallButton } from './PWAInstallButton';
 interface OverviewViewProps {
   faces: FaceAsset[];
   skills: SkillAsset[];
+  scriptCount?: number;
   pairings: PairingAsset[];
   isSample: boolean;
   syncState: SyncState;
   getImageUrl: (img: FaceImage | undefined) => string | undefined;
+  getImageSize?: (img: FaceImage | undefined) => number | undefined;
   onNavigate: (tab: ActiveTab) => void;
   onOpenFace: (face: FaceAsset) => void;
   onOpenSkill: (skillId: string) => void;
@@ -33,10 +35,12 @@ interface OverviewViewProps {
 export function OverviewView({
   faces,
   skills,
+  scriptCount = 0,
   pairings,
   isSample,
   syncState,
   getImageUrl,
+  getImageSize,
   onNavigate,
   onOpenFace,
   onOpenSkill,
@@ -117,7 +121,7 @@ export function OverviewView({
 
       {/* Quiet Sync Line + Full-Width Tabular Stat Strip */}
       <section className="flex flex-col gap-6 border-b border-[#E4E4E7] py-6 md:flex-row md:items-center md:justify-between">
-        <div className="grid grid-cols-2 gap-x-10 gap-y-4 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-5">
           <div>
             <div className="text-2xl font-semibold tracking-tight text-[#18181B] tabular-nums">
               {faces.length}
@@ -136,6 +140,16 @@ export function OverviewView({
             </div>
             <div className="mt-0.5 text-xs text-[#71717A]">Skills 模板</div>
           </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('scripts')}
+            className="text-left transition-opacity hover:opacity-75"
+          >
+            <div className="text-2xl font-semibold tracking-tight text-[#18181B] tabular-nums">
+              {scriptCount}
+            </div>
+            <div className="mt-0.5 text-xs text-[#71717A]">剧本文档</div>
+          </button>
           <div>
             <div className="text-2xl font-semibold tracking-tight text-[#18181B] tabular-nums">
               {pairings.length}
@@ -207,6 +221,7 @@ export function OverviewView({
                 key={face.id}
                 face={face}
                 getImageUrl={getImageUrl}
+                getImageSize={getImageSize}
                 onOpen={onOpenFace}
                 onToggleFavorite={onToggleFaceFavorite}
                 onCopyPrompt={(f) => onCopyText(f.params.prompt, `已复制「${f.name}」的 Prompt`)}
