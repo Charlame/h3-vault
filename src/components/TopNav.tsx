@@ -23,11 +23,11 @@ export function TopNav({ activeTab, onTabChange, onOpenCreate }: TopNavProps) {
         <button
           type="button"
           onClick={() => onTabChange('overview')}
-          className="whitespace-nowrap shrink-0 flex items-center gap-2.5 text-[16px] font-semibold tracking-[-0.02em] text-[#171614] transition-opacity duration-150 hover:opacity-70"
+          className="whitespace-nowrap shrink-0 flex items-center gap-2.5 text-[16px] font-semibold tracking-[-0.02em] text-[#233347] transition-opacity duration-150 hover:opacity-70"
         >
           <span
             aria-hidden="true"
-            className="inline-flex h-5 w-5 items-center justify-center rounded-[5px] bg-[#171614] text-[10px] font-mono font-medium text-[#F7F6F3]"
+            className="inline-flex h-5 w-5 items-center justify-center rounded-[5px] bg-[#244C7E]text-white"
           >
             H3
           </span>
@@ -48,14 +48,14 @@ export function TopNav({ activeTab, onTabChange, onOpenCreate }: TopNavProps) {
                 onClick={() => onTabChange(item.id)}
                 className={`relative py-5 text-[13.5px] font-medium tracking-[0.01em] whitespace-nowrap shrink-0 transition-colors duration-150 ${
                   active
-                    ? 'text-[#171614]'
-                    : 'text-[#7A766E] hover:text-[#171614]'
+                    ? 'text-[#244C7E]'
+                    : 'text-[#7A766E] hover:text-[#244C7E]'
                 }`}
               >
                 {item.label}
                 <span
                   aria-hidden="true"
-                  className={`absolute inset-x-0 bottom-[-1px] h-[1.5px] bg-[#171614] transition-opacity duration-150 ${
+                  className={`absolute inset-x-0 bottom-[-1px] h-[1.5px] bg-[#244C7E] transition-opacity duration-150 ${
                     active ? 'opacity-100' : 'opacity-0'
                   }`}
                 />
@@ -68,7 +68,7 @@ export function TopNav({ activeTab, onTabChange, onOpenCreate }: TopNavProps) {
         <button
           type="button"
           onClick={onOpenCreate}
-          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#171614] px-4 text-xs font-medium tracking-[0.01em] text-[#F7F6F3] whitespace-nowrap shrink-0 transition-colors duration-150 hover:bg-[#2C2A26]"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#244C7E]text-white whitespace-nowrap shrink-0 transition-colors duration-150 hover:bg-[#1B3B63]"
         >
           <Plus className="h-3.5 w-3.5" strokeWidth={2} />
           新建资产
@@ -88,14 +88,14 @@ export function TopNav({ activeTab, onTabChange, onOpenCreate }: TopNavProps) {
               type="button"
               onClick={() => onTabChange(item.id)}
               className={`relative py-2.5 text-[13px] font-medium whitespace-nowrap shrink-0 transition-colors ${
-                active ? 'text-[#171614]' : 'text-[#7A766E]'
+                active ? 'text-[#244C7E]' : 'text-[#7A766E]'
               }`}
             >
               {item.label}
               {active && (
                 <span
                   aria-hidden="true"
-                  className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[#171614]"
+                  className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[#244C7E]"
                 />
               )}
             </button>

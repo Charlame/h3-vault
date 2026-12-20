@@ -33,7 +33,7 @@ export function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1E2E42]/40 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-title"
@@ -44,14 +44,14 @@ export function ConfirmDialog({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
-          <h2 id="confirm-title" className="text-base font-semibold text-[#171614]">
+          <h2 id="confirm-title" className="text-base font-semibold text-[#233347]">
             {title}
           </h2>
           <button
             type="button"
             onClick={onCancel}
             aria-label="关闭"
-            className="text-[#7A766E] transition-colors hover:text-[#171614]"
+            className="text-[#7A766E] transition-colors hover:text-[#244C7E]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -61,7 +61,7 @@ export function ConfirmDialog({
           <button
             type="button"
             onClick={onCancel}
-            className="h-9 rounded-lg border border-[#E5E3DC] bg-white px-4 text-xs font-medium text-[#171614] transition-colors hover:border-[#9E9A90]"
+            className="h-9 rounded-lg border border-[#E5E3DC] bg-white px-4 text-xs font-medium text-[#233347] transition-colors hover:border-[#9E9A90]"
           >
             取消
           </button>
@@ -71,7 +71,7 @@ export function ConfirmDialog({
             className={`h-9 rounded-lg px-4 text-xs font-medium text-white transition-colors ${
               destructive
                 ? 'bg-[#B42318] hover:bg-[#B91C1C]'
-                : 'bg-[#171614] hover:bg-[#2C2A26]'
+                : 'bg-[#244C7E] hover:bg-[#1B3B63]'
             }`}
           >
             {confirmLabel}

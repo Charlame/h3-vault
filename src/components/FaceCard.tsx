@@ -90,7 +90,7 @@ export function FaceCard({
         <div
           className={`relative overflow-hidden rounded-[10px] border bg-[#FFFFFF] transition-colors duration-200 ${
             selected
-              ? 'border-[#171614] ring-2 ring-[#171614] ring-offset-2 ring-offset-[#F7F6F3]'
+              ? 'border-[#244C7E] ring-2 ring-[#244C7E] ring-offset-2 ring-offset-[#F7F6F3]'
               : 'border-[#E5E3DC] group-hover:border-[#C9C6BC]'
           }`}
         >
@@ -124,8 +124,8 @@ export function FaceCard({
               aria-label={selected ? `取消选择 ${face.name}` : `选择 ${face.name}`}
               className={`absolute right-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-full border transition-colors ${
                 selected
-                  ? 'border-[#171614] bg-[#171614] text-[#F7F6F3]'
-                  : 'border-[#C9C6BC] bg-white/95 text-transparent hover:border-[#171614]'
+                  ? 'border-[#244C7E] bg-[#244C7E]text-white'
+                  : 'border-[#C9C6BC] bg-white/95 text-transparent hover:border-[#244C7E]'
               }`}
             >
               <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
@@ -133,7 +133,7 @@ export function FaceCard({
           ) : (
             <>
               {/* Minimal hover quick actions */}
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between bg-gradient-to-t from-[#171614]/65 via-[#171614]/20 to-transparent p-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between bg-gradient-to-t from-[#1E2E42]/65 via-[#1E2E42]/20 to-transparent p-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
                 <div className="pointer-events-auto flex items-center gap-1.5">
                   {face.params.prompt.trim() && (
                     <button
@@ -142,7 +142,7 @@ export function FaceCard({
                         e.stopPropagation();
                         onCopyPrompt(face);
                       }}
-                      className="inline-flex h-7 items-center gap-1 rounded-full bg-white/95 px-2.5 text-[11px] font-medium text-[#171614] whitespace-nowrap transition-colors hover:bg-white"
+                      className="inline-flex h-7 items-center gap-1 rounded-full bg-white/95 px-2.5 text-[11px] font-medium text-[#233347] whitespace-nowrap transition-colors hover:bg-white"
                     >
                       <Copy className="h-3 w-3" strokeWidth={1.75} />
                       Prompt
@@ -155,7 +155,7 @@ export function FaceCard({
                         e.stopPropagation();
                         onCopySeed(face);
                       }}
-                      className="inline-flex h-7 items-center rounded-full bg-white/90 px-2.5 font-mono text-[10.5px] text-[#171614] tabular-nums whitespace-nowrap transition-colors hover:bg-white"
+                      className="inline-flex h-7 items-center rounded-full bg-white/90 px-2.5 font-mono text-[10.5px] text-[#233347] tabular-nums whitespace-nowrap transition-colors hover:bg-white"
                     >
                       Seed
                     </button>
@@ -168,10 +168,10 @@ export function FaceCard({
                     onToggleFavorite(face.id);
                   }}
                   aria-label={face.favorite ? '取消收藏' : '收藏'}
-                  className="pointer-events-auto inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/95 text-[#171614] transition-colors hover:bg-white"
+                  className="pointer-events-auto inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/95 text-[#233347] transition-colors hover:bg-white"
                 >
                   <Heart
-                    className={`h-3.5 w-3.5 ${face.favorite ? 'fill-[#171614] text-[#171614]' : 'text-[#595650]'}`}
+                    className={`h-3.5 w-3.5 ${face.favorite ? 'fill-[#244C7E] text-[#244C7E]' : 'text-[#595650]'}`}
                     strokeWidth={1.75}
                   />
                 </button>
@@ -179,8 +179,8 @@ export function FaceCard({
 
               {/* Quiet favorite marker */}
               {face.favorite && (
-                <div className="pointer-events-none absolute right-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-[#171614] transition-opacity duration-200 group-hover:opacity-0">
-                  <Heart className="h-3 w-3 fill-[#171614]" strokeWidth={1.75} />
+                <div className="pointer-events-none absolute right-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-full bg-white/95 text-[#244C7E] transition-opacity duration-200 group-hover:opacity-0">
+                  <Heart className="h-3 w-3 fill-[#244C7E]" strokeWidth={1.75} />
                 </div>
               )}
             </>
@@ -195,7 +195,7 @@ export function FaceCard({
         <button
           type="button"
           onClick={handlePrimaryClick}
-          className={`truncate text-left font-medium tracking-[-0.01em] text-[#171614] transition-colors hover:text-[#244C7E] ${
+          className={`truncate text-left font-medium tracking-[-0.01em] text-[#233347] transition-colors hover:text-[#244C7E] ${
             density === 'small'
               ? 'text-[13px]'
               : density === 'large'

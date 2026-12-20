@@ -260,7 +260,7 @@ export function FaceFormModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#171614]/45 p-0 backdrop-blur-[2px] sm:p-5"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1E2E42]/45 p-0 backdrop-blur-[2px] sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-label={modalTitle}
@@ -273,14 +273,14 @@ export function FaceFormModal({
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#E5E3DC] px-6 py-4">
-          <h2 className="text-base font-semibold tracking-[-0.01em] text-[#171614]">
+          <h2 className="text-base font-semibold tracking-[-0.01em] text-[#233347]">
             {modalTitle}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="关闭"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#7A766E] hover:bg-[#F0EFEA] hover:text-[#171614]"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#7A766E] hover:bg-[#F0EFEA] hover:text-[#244C7E]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -304,8 +304,8 @@ export function FaceFormModal({
                   aria-pressed={category === opt.id}
                   className={`h-8 rounded-full px-4 text-xs font-medium whitespace-nowrap transition-colors ${
                     category === opt.id
-                      ? 'bg-white text-[#171614]'
-                      : 'text-[#595650] hover:text-[#171614]'
+                      ? 'bg-white text-[#233347]'
+                      : 'text-[#595650] hover:text-[#244C7E]'
                   }`}
                 >
                   {opt.label}
@@ -349,7 +349,7 @@ export function FaceFormModal({
                       src={getImageUrl(img)}
                       alt={img.label}
                       className={`aspect-[3/4] w-full rounded-lg border ${
-                        img.isCover ? 'border-[#171614] ring-1 ring-[#171614]' : 'border-[#E5E3DC]'
+                        img.isCover ? 'border-[#244C7E] ring-1 ring-[#244C7E]' : 'border-[#E5E3DC]'
                       }`}
                       imgClassName={`h-full w-full object-cover ${objectPosition}`}
                     />
@@ -359,7 +359,7 @@ export function FaceFormModal({
                         onClick={() => setCoverExisting(img.id)}
                         title="设为封面"
                         className={`text-[10px] ${
-                          img.isCover ? 'font-medium text-[#171614]' : 'text-[#7A766E] hover:text-[#171614]'
+                          img.isCover ? 'font-medium text-[#233347]' : 'text-[#7A766E] hover:text-[#244C7E]'
                         }`}
                       >
                         {img.isCover ? '封面' : '设封面'}
@@ -380,7 +380,7 @@ export function FaceFormModal({
                   <div key={item.id} className="group relative w-20">
                     <div
                       className={`aspect-[3/4] w-full overflow-hidden rounded-lg border bg-[#ECEAE3] ${
-                        item.isCover ? 'border-[#171614] ring-1 ring-[#171614]' : 'border-[#E5E3DC]'
+                        item.isCover ? 'border-[#244C7E] ring-1 ring-[#244C7E]' : 'border-[#E5E3DC]'
                       }`}
                     >
                       <img
@@ -394,10 +394,10 @@ export function FaceFormModal({
                         type="button"
                         onClick={() => setCoverPending(item.id)}
                         className={`inline-flex items-center gap-0.5 text-[10px] ${
-                          item.isCover ? 'font-medium text-[#171614]' : 'text-[#7A766E] hover:text-[#171614]'
+                          item.isCover ? 'font-medium text-[#233347]' : 'text-[#7A766E] hover:text-[#244C7E]'
                         }`}
                       >
-                        {item.isCover && <Star className="h-2.5 w-2.5 fill-[#171614]" />}
+                        {item.isCover && <Star className="h-2.5 w-2.5 fill-[#244C7E]" />}
                         {item.isCover ? '封面' : '设封面'}
                       </button>
                       <button
@@ -426,7 +426,7 @@ export function FaceFormModal({
                 <button
                   type="button"
                   onClick={() => fileRef.current?.click()}
-                  className="flex aspect-[3/4] w-24 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-[#B7B3A8] bg-white px-2 text-center text-[#595650] transition-colors hover:border-[#171614] hover:text-[#171614]"
+                  className="flex aspect-[3/4] w-24 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-[#B7B3A8] bg-white px-2 text-center text-[#595650] transition-colors hover:border-[#244C7E] hover:text-[#244C7E]"
                 >
                   <Upload className="h-4 w-4" strokeWidth={1.75} />
                   <span className="text-[11px]">选择或拖入</span>
@@ -447,7 +447,7 @@ export function FaceFormModal({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder={namePlaceholder}
-                className="mt-1.5 h-10 w-full rounded-lg border border-[#E5E3DC] px-3 text-sm text-[#171614] placeholder:text-[#9E9A90] focus:border-[#171614] focus:outline-none"
+                className="mt-1.5 h-10 w-full rounded-lg border border-[#E5E3DC] px-3 text-sm text-[#233347] placeholder:text-[#9E9A90] focus:border-[#244C7E] focus:outline-none"
               />
             </div>
             <div>
@@ -464,7 +464,7 @@ export function FaceFormModal({
                     setModelVersion(next === 'H3' ? 'Minimax H3 Base' : 'Minimax H3 Image v1.0');
                   }
                 }}
-                className="mt-1.5 h-10 w-full rounded-lg border border-[#E5E3DC] bg-white px-3 text-sm text-[#171614] focus:border-[#171614] focus:outline-none"
+                className="mt-1.5 h-10 w-full rounded-lg border border-[#E5E3DC] bg-white px-3 text-sm text-[#233347] focus:border-[#244C7E] focus:outline-none"
               >
                 <option value="H3 Image">H3 Image</option>
                 <option value="H3">H3</option>
@@ -483,7 +483,7 @@ export function FaceFormModal({
                 value={tagsText}
                 onChange={(e) => setTagsText(e.target.value)}
                 placeholder={tagsPlaceholder}
-                className="mt-1.5 h-10 w-full rounded-lg border border-[#E5E3DC] px-3 text-sm text-[#171614] placeholder:text-[#9E9A90] focus:border-[#171614] focus:outline-none"
+                className="mt-1.5 h-10 w-full rounded-lg border border-[#E5E3DC] px-3 text-sm text-[#233347] placeholder:text-[#9E9A90] focus:border-[#244C7E] focus:outline-none"
               />
             </div>
             <div>
@@ -496,7 +496,7 @@ export function FaceFormModal({
                 value={modelVersion}
                 onChange={(e) => setModelVersion(e.target.value)}
                 placeholder="Minimax H3 Image v1.0"
-                className="mt-1.5 h-10 w-full rounded-lg border border-[#E5E3DC] px-3 text-sm text-[#171614] placeholder:text-[#9E9A90] focus:border-[#171614] focus:outline-none"
+                className="mt-1.5 h-10 w-full rounded-lg border border-[#E5E3DC] px-3 text-sm text-[#233347] placeholder:text-[#9E9A90] focus:border-[#244C7E] focus:outline-none"
               />
             </div>
           </section>
@@ -513,7 +513,7 @@ export function FaceFormModal({
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 placeholder="粘贴生成时的正向提示词…"
-                className="mt-1.5 w-full rounded-lg border border-[#E5E3DC] bg-[#F7F6F3] p-3 font-mono text-xs leading-relaxed text-[#171614] placeholder:text-[#9E9A90] focus:border-[#171614] focus:bg-white focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-[#E5E3DC] bg-[#F7F6F3] p-3 font-mono text-xs leading-relaxed text-[#233347] placeholder:text-[#9E9A90] focus:border-[#244C7E] focus:bg-white focus:outline-none"
               />
             </div>
 
@@ -527,7 +527,7 @@ export function FaceFormModal({
                 value={negativePrompt}
                 onChange={(e) => setNegativePrompt(e.target.value)}
                 placeholder="airbrushed, plastic skin, watermark…"
-                className="mt-1.5 w-full rounded-lg border border-[#E5E3DC] bg-[#F7F6F3] p-3 font-mono text-xs leading-relaxed text-[#595650] placeholder:text-[#9E9A90] focus:border-[#171614] focus:bg-white focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-[#E5E3DC] bg-[#F7F6F3] p-3 font-mono text-xs leading-relaxed text-[#595650] placeholder:text-[#9E9A90] focus:border-[#244C7E] focus:bg-white focus:outline-none"
               />
             </div>
           </section>
@@ -544,7 +544,7 @@ export function FaceFormModal({
                 value={seed}
                 onChange={(e) => setSeed(e.target.value)}
                 placeholder="482910374"
-                className="mt-1 h-9 w-full rounded-lg border border-[#E5E3DC] px-2.5 font-mono text-xs tabular-nums focus:border-[#171614] focus:outline-none"
+                className="mt-1 h-9 w-full rounded-lg border border-[#E5E3DC] px-2.5 font-mono text-xs tabular-nums focus:border-[#244C7E] focus:outline-none"
               />
             </div>
             <div>
@@ -557,7 +557,7 @@ export function FaceFormModal({
                 step="0.1"
                 value={cfg}
                 onChange={(e) => setCfg(e.target.value)}
-                className="mt-1 h-9 w-full rounded-lg border border-[#E5E3DC] px-2.5 font-mono text-xs tabular-nums focus:border-[#171614] focus:outline-none"
+                className="mt-1 h-9 w-full rounded-lg border border-[#E5E3DC] px-2.5 font-mono text-xs tabular-nums focus:border-[#244C7E] focus:outline-none"
               />
             </div>
             <div>
@@ -569,7 +569,7 @@ export function FaceFormModal({
                 type="number"
                 value={steps}
                 onChange={(e) => setSteps(e.target.value)}
-                className="mt-1 h-9 w-full rounded-lg border border-[#E5E3DC] px-2.5 font-mono text-xs tabular-nums focus:border-[#171614] focus:outline-none"
+                className="mt-1 h-9 w-full rounded-lg border border-[#E5E3DC] px-2.5 font-mono text-xs tabular-nums focus:border-[#244C7E] focus:outline-none"
               />
             </div>
             <div>
@@ -581,7 +581,7 @@ export function FaceFormModal({
                 type="number"
                 value={width}
                 onChange={(e) => setWidth(e.target.value)}
-                className="mt-1 h-9 w-full rounded-lg border border-[#E5E3DC] px-2.5 font-mono text-xs tabular-nums focus:border-[#171614] focus:outline-none"
+                className="mt-1 h-9 w-full rounded-lg border border-[#E5E3DC] px-2.5 font-mono text-xs tabular-nums focus:border-[#244C7E] focus:outline-none"
               />
             </div>
             <div>
@@ -593,7 +593,7 @@ export function FaceFormModal({
                 type="number"
                 value={height}
                 onChange={(e) => setHeight(e.target.value)}
-                className="mt-1 h-9 w-full rounded-lg border border-[#E5E3DC] px-2.5 font-mono text-xs tabular-nums focus:border-[#171614] focus:outline-none"
+                className="mt-1 h-9 w-full rounded-lg border border-[#E5E3DC] px-2.5 font-mono text-xs tabular-nums focus:border-[#244C7E] focus:outline-none"
               />
             </div>
           </section>
@@ -609,7 +609,7 @@ export function FaceFormModal({
                 value={sampler}
                 onChange={(e) => setSampler(e.target.value)}
                 placeholder="euler_ancestral"
-                className="mt-1.5 h-9 w-full rounded-lg border border-[#E5E3DC] px-3 font-mono text-xs focus:border-[#171614] focus:outline-none"
+                className="mt-1.5 h-9 w-full rounded-lg border border-[#E5E3DC] px-3 font-mono text-xs focus:border-[#244C7E] focus:outline-none"
               />
             </div>
             <div className="flex items-end pb-1.5">
@@ -618,7 +618,7 @@ export function FaceFormModal({
                   type="checkbox"
                   checked={favorite}
                   onChange={(e) => setFavorite(e.target.checked)}
-                  className="h-4 w-4 rounded accent-[#171614]"
+                  className="h-4 w-4 rounded accent-[#244C7E]"
                 />
                 设为收藏精选（总览页优先展示）
               </label>
@@ -635,7 +635,7 @@ export function FaceFormModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder={notesPlaceholder}
-              className="mt-1.5 w-full rounded-lg border border-[#E5E3DC] p-3 text-xs leading-relaxed text-[#171614] placeholder:text-[#9E9A90] focus:border-[#171614] focus:outline-none"
+              className="mt-1.5 w-full rounded-lg border border-[#E5E3DC] p-3 text-xs leading-relaxed text-[#233347] placeholder:text-[#9E9A90] focus:border-[#244C7E] focus:outline-none"
             />
           </div>
 
@@ -647,14 +647,14 @@ export function FaceFormModal({
           <button
             type="button"
             onClick={onClose}
-            className="h-9 rounded-full border border-[#E5E3DC] bg-white px-5 text-xs font-medium text-[#171614] hover:border-[#C9C6BC]"
+            className="h-9 rounded-full border border-[#E5E3DC] bg-white px-5 text-xs font-medium text-[#233347] hover:border-[#C9C6BC]"
           >
             取消
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="h-9 rounded-full bg-[#171614] px-5 text-xs font-medium text-[#F7F6F3] hover:bg-[#2C2A26] disabled:opacity-50"
+            className="h-9 rounded-full bg-[#244C7E]text-white hover:bg-[#1B3B63] disabled:opacity-50"
           >
             {saving ? '保存中…' : editingFace ? '保存修改' : '保存到资产库'}
           </button>

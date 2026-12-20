@@ -83,7 +83,7 @@ export function OverviewView({
           <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#7A766E]">
             Minimax H3 · H3 Image
           </p>
-          <h1 className="mt-3 text-balance text-4xl font-semibold tracking-[-0.03em] text-[#171614] sm:text-[46px] sm:leading-[1.08]">
+          <h1 className="mt-3 text-balance text-4xl font-semibold tracking-[-0.03em] text-[#233347] sm:text-[46px] sm:leading-[1.08]">
             本地ai资产库
           </h1>
           <p className="mt-4 max-w-xl text-[15px] leading-[1.7] text-[#595650]">
@@ -97,7 +97,7 @@ export function OverviewView({
               type="button"
               onClick={onRefreshDirectory}
               disabled={syncState.busy}
-              className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E3DC] bg-white px-4 text-xs font-medium text-[#171614] whitespace-nowrap transition-colors hover:border-[#C9C6BC] disabled:opacity-50"
+              className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E3DC] bg-white px-4 text-xs font-medium text-[#233347] whitespace-nowrap transition-colors hover:border-[#C9C6BC] disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${syncState.busy ? 'animate-spin' : ''}`} />
               刷新目录
@@ -107,7 +107,7 @@ export function OverviewView({
               type="button"
               onClick={onConnectDirectory}
               disabled={syncState.busy}
-              className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E3DC] bg-white px-4 text-xs font-medium text-[#171614] whitespace-nowrap transition-colors hover:border-[#C9C6BC] disabled:opacity-50"
+              className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E3DC] bg-white px-4 text-xs font-medium text-[#233347] whitespace-nowrap transition-colors hover:border-[#C9C6BC] disabled:opacity-50"
             >
               <FolderOpen className="h-3.5 w-3.5" strokeWidth={1.75} />
               连接本地文件夹
@@ -116,7 +116,7 @@ export function OverviewView({
           <button
             type="button"
             onClick={onOpenSyncDrawer}
-            className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E3DC] bg-white px-4 text-xs font-medium text-[#595650] whitespace-nowrap transition-colors hover:border-[#C9C6BC] hover:text-[#171614]"
+            className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E3DC] bg-white px-4 text-xs font-medium text-[#595650] whitespace-nowrap transition-colors hover:border-[#C9C6BC] hover:text-[#244C7E]"
           >
             <HardDrive className="h-3.5 w-3.5" strokeWidth={1.75} />
             目录与备份
@@ -133,7 +133,7 @@ export function OverviewView({
             onClick={() => onNavigateCategory('character')}
             className="group text-left"
           >
-            <div className="text-[28px] font-medium leading-none tracking-[-0.03em] text-[#171614] tabular-nums transition-colors group-hover:text-[#244C7E]">
+            <div className="text-[28px] font-medium leading-none tracking-[-0.03em] text-[#233347] tabular-nums transition-colors group-hover:text-[#244C7E]">
               {charCount}
             </div>
             <div className="mt-2 text-xs text-[#7A766E]">角色</div>
@@ -143,7 +143,7 @@ export function OverviewView({
             onClick={() => onNavigateCategory('scene')}
             className="group text-left"
           >
-            <div className="text-[28px] font-medium leading-none tracking-[-0.03em] text-[#171614] tabular-nums transition-colors group-hover:text-[#244C7E]">
+            <div className="text-[28px] font-medium leading-none tracking-[-0.03em] text-[#233347] tabular-nums transition-colors group-hover:text-[#244C7E]">
               {sceneCount}
             </div>
             <div className="mt-2 text-xs text-[#7A766E]">场景</div>
@@ -153,7 +153,7 @@ export function OverviewView({
             onClick={() => onNavigateCategory('other')}
             className="group text-left"
           >
-            <div className="text-[28px] font-medium leading-none tracking-[-0.03em] text-[#171614] tabular-nums transition-colors group-hover:text-[#244C7E]">
+            <div className="text-[28px] font-medium leading-none tracking-[-0.03em] text-[#233347] tabular-nums transition-colors group-hover:text-[#244C7E]">
               {otherCount}
             </div>
             <div className="mt-2 text-xs text-[#7A766E]">其他</div>
@@ -163,7 +163,7 @@ export function OverviewView({
             onClick={() => onNavigate('skills')}
             className="group text-left"
           >
-            <div className="text-[28px] font-medium leading-none tracking-[-0.03em] text-[#171614] tabular-nums transition-colors group-hover:text-[#244C7E]">
+            <div className="text-[28px] font-medium leading-none tracking-[-0.03em] text-[#233347] tabular-nums transition-colors group-hover:text-[#244C7E]">
               {skills.length}
             </div>
             <div className="mt-2 text-xs text-[#7A766E]">Skills</div>
@@ -173,7 +173,7 @@ export function OverviewView({
             onClick={() => onNavigate('scripts')}
             className="group text-left"
           >
-            <div className="text-[28px] font-medium leading-none tracking-[-0.03em] text-[#171614] tabular-nums transition-colors group-hover:text-[#244C7E]">
+            <div className="text-[28px] font-medium leading-none tracking-[-0.03em] text-[#233347] tabular-nums transition-colors group-hover:text-[#244C7E]">
               {scriptCount}
             </div>
             <div className="mt-2 text-xs text-[#7A766E]">剧本</div>
@@ -183,7 +183,7 @@ export function OverviewView({
         <button
           type="button"
           onClick={onOpenSyncDrawer}
-          className="text-left text-xs text-[#7A766E] transition-colors hover:text-[#171614] lg:text-right"
+          className="text-left text-xs text-[#7A766E] transition-colors hover:text-[#244C7E] lg:text-right"
         >
           <span>{storageLabel}</span>
           {syncState.permissionNeeded && (
@@ -196,7 +196,7 @@ export function OverviewView({
       <section className="pt-14">
         <div className="mb-7 flex items-baseline justify-between gap-4">
           <div>
-            <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-[#171614]">
+            <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-[#233347]">
               精选参考
             </h2>
             <p className="mt-1 text-xs text-[#7A766E]">
@@ -206,7 +206,7 @@ export function OverviewView({
           <button
             type="button"
             onClick={() => onNavigate('faces')}
-            className="inline-flex items-center gap-1 text-xs font-medium text-[#595650] whitespace-nowrap transition-colors hover:text-[#171614]"
+            className="inline-flex items-center gap-1 text-xs font-medium text-[#595650] whitespace-nowrap transition-colors hover:text-[#244C7E]"
           >
             浏览全部参考
             <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -215,7 +215,7 @@ export function OverviewView({
 
         {featuredFaces.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#D3D0C6] bg-white/70 px-6 py-20 text-center">
-            <p className="text-sm font-medium text-[#171614]">当前还没有参考图资产</p>
+            <p className="text-sm font-medium text-[#233347]">当前还没有参考图资产</p>
             <p className="mt-1.5 text-xs text-[#7A766E]">
               上传你的角色、场景或其他参考图，或连接本地文件夹开始管理
             </p>
@@ -223,14 +223,14 @@ export function OverviewView({
               <button
                 type="button"
                 onClick={() => onOpenCreateFace('character')}
-                className="h-9 rounded-full bg-[#171614] px-5 text-xs font-medium text-[#F7F6F3] transition-colors hover:bg-[#2C2A26]"
+                className="h-9 rounded-full bg-[#244C7E]text-white transition-colors hover:bg-[#1B3B63]"
               >
                 添加第一张参考图
               </button>
               <button
                 type="button"
                 onClick={onConnectDirectory}
-                className="h-9 rounded-full border border-[#E5E3DC] bg-white px-5 text-xs font-medium text-[#171614] transition-colors hover:border-[#C9C6BC]"
+                className="h-9 rounded-full border border-[#E5E3DC] bg-white px-5 text-xs font-medium text-[#233347] transition-colors hover:border-[#C9C6BC]"
               >
                 连接本地文件夹
               </button>
@@ -260,13 +260,13 @@ export function OverviewView({
         {/* Pairings */}
         <div className="lg:col-span-7">
           <div className="mb-6 flex items-baseline justify-between gap-4">
-            <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#171614]">
+            <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#233347]">
               常用角色 × Skill 组合
             </h2>
             <button
               type="button"
               onClick={() => onNavigate('pairings')}
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#595650] whitespace-nowrap transition-colors hover:text-[#171614]"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#595650] whitespace-nowrap transition-colors hover:text-[#244C7E]"
             >
               管理组合
               <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -306,7 +306,7 @@ export function OverviewView({
                         imgClassName={`h-full w-full object-cover ${objectPos}`}
                       />
                       <div className="min-w-0">
-                        <div className="truncate text-[14.5px] font-medium text-[#171614]">
+                        <div className="truncate text-[14.5px] font-medium text-[#233347]">
                           {pair.name}
                         </div>
                         <div className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-[#7A766E]">
@@ -329,7 +329,7 @@ export function OverviewView({
                           `已复制「${pair.name}」完整配方`
                         )
                       }
-                      className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#E5E3DC] bg-white px-3.5 text-xs font-medium text-[#171614] whitespace-nowrap transition-colors hover:border-[#C9C6BC]"
+                      className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#E5E3DC] bg-white px-3.5 text-xs font-medium text-[#233347] whitespace-nowrap transition-colors hover:border-[#C9C6BC]"
                     >
                       <Copy className="h-3 w-3" strokeWidth={1.75} />
                       复制完整配方
@@ -344,13 +344,13 @@ export function OverviewView({
         {/* Recent Skills */}
         <div className="lg:col-span-5">
           <div className="mb-6 flex items-baseline justify-between gap-4">
-            <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#171614]">
+            <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#233347]">
               常用 Skills
             </h2>
             <button
               type="button"
               onClick={() => onNavigate('skills')}
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#595650] whitespace-nowrap transition-colors hover:text-[#171614]"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#595650] whitespace-nowrap transition-colors hover:text-[#244C7E]"
             >
               全部 Skills
               <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -373,7 +373,7 @@ export function OverviewView({
                     onClick={() => onOpenSkill(skill.id)}
                     className="min-w-0 flex-1 text-left"
                   >
-                    <div className="truncate text-[14px] font-medium text-[#171614] transition-colors hover:text-[#244C7E]">
+                    <div className="truncate text-[14px] font-medium text-[#233347] transition-colors hover:text-[#244C7E]">
                       {skill.name}
                     </div>
                     <div className="mt-0.5 flex items-center gap-1.5 text-xs text-[#7A766E]">
@@ -389,14 +389,14 @@ export function OverviewView({
                       type="button"
                       onClick={() => onOpenSkill(skill.id)}
                       aria-label={`编辑 ${skill.name}`}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#7A766E] transition-colors hover:bg-[#ECEAE3] hover:text-[#171614]"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#7A766E] transition-colors hover:bg-[#ECEAE3] hover:text-[#244C7E]"
                     >
                       <Link2 className="h-3.5 w-3.5" strokeWidth={1.75} />
                     </button>
                     <button
                       type="button"
                       onClick={() => onCopyText(skill.content, `已复制 Skill「${skill.name}」`)}
-                      className="inline-flex h-8 items-center gap-1 rounded-full border border-[#E5E3DC] bg-white px-3 text-xs font-medium text-[#171614] whitespace-nowrap transition-colors hover:border-[#C9C6BC]"
+                      className="inline-flex h-8 items-center gap-1 rounded-full border border-[#E5E3DC] bg-white px-3 text-xs font-medium text-[#233347] whitespace-nowrap transition-colors hover:border-[#C9C6BC]"
                     >
                       <Copy className="h-3 w-3" strokeWidth={1.75} />
                       复制

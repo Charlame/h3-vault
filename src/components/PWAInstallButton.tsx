@@ -34,8 +34,8 @@ export function PWAInstallButton({ variant = 'toolbar' }: PWAInstallButtonProps)
 
   const buttonClass =
     variant === 'drawer'
-      ? 'flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-[#E5E3DC] bg-white text-xs font-medium text-[#171614] transition-colors hover:border-[#9E9A90]'
-      : 'inline-flex h-10 items-center gap-2 rounded-lg border border-[#E5E3DC] bg-white px-4 text-xs font-medium text-[#595650] whitespace-nowrap transition-colors hover:border-[#9E9A90] hover:text-[#171614]';
+      ? 'flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-[#E5E3DC] bg-white text-xs font-medium text-[#233347] transition-colors hover:border-[#9E9A90]'
+      : 'inline-flex h-10 items-center gap-2 rounded-lg border border-[#E5E3DC] bg-white px-4 text-xs font-medium text-[#595650] whitespace-nowrap transition-colors hover:border-[#9E9A90] hover:text-[#244C7E]';
 
   return (
     <>
@@ -46,7 +46,7 @@ export function PWAInstallButton({ variant = 'toolbar' }: PWAInstallButtonProps)
 
       {showGuide && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1E2E42]/45 p-4 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
           aria-label="安装为独立应用窗口"
@@ -58,7 +58,7 @@ export function PWAInstallButton({ variant = 'toolbar' }: PWAInstallButtonProps)
           >
             <div className="flex items-start justify-between gap-4 border-b border-[#E5E3DC] pb-4">
               <div>
-                <h2 className="text-base font-semibold text-[#171614]">安装为独立应用窗口</h2>
+                <h2 className="text-base font-semibold text-[#233347]">安装为独立应用窗口</h2>
                 <p className="mt-0.5 text-xs text-[#7A766E]">
                   无浏览器地址栏，可固定到桌面、任务栏或程序坞
                 </p>
@@ -67,7 +67,7 @@ export function PWAInstallButton({ variant = 'toolbar' }: PWAInstallButtonProps)
                 type="button"
                 onClick={() => setShowGuide(false)}
                 aria-label="关闭"
-                className="text-[#7A766E] hover:text-[#171614]"
+                className="text-[#7A766E] hover:text-[#244C7E]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -82,7 +82,7 @@ export function PWAInstallButton({ variant = 'toolbar' }: PWAInstallButtonProps)
 
               {isIOS ? (
                 <div className="space-y-1.5">
-                  <div className="font-medium text-[#171614]">iPhone / iPad（Safari）</div>
+                  <div className="font-medium text-[#233347]">iPhone / iPad（Safari）</div>
                   <p>1. 点击底部工具栏的「分享」按钮。</p>
                   <p>2. 向下滑动并选择「添加到主屏幕」。</p>
                   <p>3. 以后从主屏幕图标打开即可全屏独立运行。</p>
@@ -90,13 +90,13 @@ export function PWAInstallButton({ variant = 'toolbar' }: PWAInstallButtonProps)
               ) : (
                 <>
                   <div className="space-y-1.5">
-                    <div className="font-medium text-[#171614]">Chrome / Edge 桌面端（推荐）</div>
+                    <div className="font-medium text-[#233347]">Chrome / Edge 桌面端（推荐）</div>
                     <p>1. 点击地址栏右侧的安装图标，或打开浏览器菜单。</p>
                     <p>2. 选择「安装 H3 Vault」或「应用 → 将此站点作为应用安装」。</p>
                     <p>3. 安装后会生成独立窗口图标，支持离线启动和直连本地文件夹。</p>
                   </div>
                   <div className="space-y-1.5 border-t border-[#F0EFEA] pt-3">
-                    <div className="font-medium text-[#171614]">macOS Safari</div>
+                    <div className="font-medium text-[#233347]">macOS Safari</div>
                     <p>点击顶部菜单「文件 → 添加到程序坞」，即可作为独立窗口应用打开。</p>
                   </div>
                 </>
@@ -107,7 +107,7 @@ export function PWAInstallButton({ variant = 'toolbar' }: PWAInstallButtonProps)
               <button
                 type="button"
                 onClick={() => setShowGuide(false)}
-                className="h-9 rounded-lg bg-[#171614] px-5 text-xs font-medium text-white hover:bg-[#2C2A26]"
+                className="h-9 rounded-lg bg-[#244C7E] px-5 text-xs font-medium text-white hover:bg-[#1B3B63]"
               >
                 知道了
               </button>

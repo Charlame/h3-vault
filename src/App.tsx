@@ -143,7 +143,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F6F3] text-[#171614]">
+    <div className="min-h-screen bg-[#F7F6F3] text-[#233347]">
       <TopNav
         activeTab={activeTab}
         onTabChange={(tab) => setActiveTab(tab)}
@@ -250,7 +250,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setSyncDrawerOpen(true)}
-            className="transition-colors hover:text-[#171614]"
+            className="transition-colors hover:text-[#244C7E]"
           >
             管理本地目录与备份
           </button>
@@ -260,7 +260,7 @@ export default function App() {
       {/* Quick Create Menu */}
       {createMenuOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#171614]/40 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1E2E42]/40 p-4 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
           aria-label="新建资产"
@@ -271,14 +271,14 @@ export default function App() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3.5">
-              <h2 className="text-sm font-semibold tracking-[-0.01em] text-[#171614]">
+              <h2 className="text-sm font-semibold tracking-[-0.01em] text-[#233347]">
                 新建或连接
               </h2>
               <button
                 type="button"
                 onClick={() => setCreateMenuOpen(false)}
                 aria-label="关闭"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#7A766E] hover:bg-[#F0EFEA] hover:text-[#171614]"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#7A766E] hover:bg-[#F0EFEA] hover:text-[#244C7E]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -287,11 +287,11 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => openCreateFace('character')}
-                className="flex w-full items-center gap-3 rounded-xl border border-[#E5E3DC] bg-white px-4 py-3 text-left transition-colors hover:border-[#171614]"
+                className="flex w-full items-center gap-3 rounded-xl border border-[#E5E3DC] bg-white px-4 py-3 text-left transition-colors hover:border-[#244C7E]"
               >
-                <ImagePlus className="h-4 w-4 shrink-0 text-[#171614]" strokeWidth={1.75} />
+                <ImagePlus className="h-4 w-4 shrink-0 text-[#233347]" strokeWidth={1.75} />
                 <div>
-                  <div className="text-[13.5px] font-medium text-[#171614]">添加角色参考</div>
+                  <div className="text-[13.5px] font-medium text-[#233347]">添加角色参考</div>
                   <div className="text-xs text-[#7A766E]">上传正脸 / 三视图并记录参数</div>
                 </div>
               </button>
@@ -299,17 +299,17 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => openCreateFace('scene')}
-                  className="rounded-xl border border-[#E5E3DC] bg-white px-3.5 py-2.5 text-left transition-colors hover:border-[#171614]"
+                  className="rounded-xl border border-[#E5E3DC] bg-white px-3.5 py-2.5 text-left transition-colors hover:border-[#244C7E]"
                 >
-                  <div className="text-xs font-medium text-[#171614]">添加场景参考</div>
+                  <div className="text-xs font-medium text-[#233347]">添加场景参考</div>
                   <div className="mt-0.5 text-[11px] text-[#7A766E]">室内 / 外景底图</div>
                 </button>
                 <button
                   type="button"
                   onClick={() => openCreateFace('other')}
-                  className="rounded-xl border border-[#E5E3DC] bg-white px-3.5 py-2.5 text-left transition-colors hover:border-[#171614]"
+                  className="rounded-xl border border-[#E5E3DC] bg-white px-3.5 py-2.5 text-left transition-colors hover:border-[#244C7E]"
                 >
-                  <div className="text-xs font-medium text-[#171614]">添加其他参考</div>
+                  <div className="text-xs font-medium text-[#233347]">添加其他参考</div>
                   <div className="mt-0.5 text-[11px] text-[#7A766E]">姿势 / 动作 / 道具</div>
                 </button>
               </div>
@@ -319,11 +319,11 @@ export default function App() {
                   setCreateMenuOpen(false);
                   setActiveTab('skills');
                 }}
-                className="flex w-full items-center gap-3 rounded-xl border border-[#E5E3DC] bg-white px-4 py-3 text-left transition-colors hover:border-[#171614]"
+                className="flex w-full items-center gap-3 rounded-xl border border-[#E5E3DC] bg-white px-4 py-3 text-left transition-colors hover:border-[#244C7E]"
               >
-                <FileCode2 className="h-4 w-4 shrink-0 text-[#171614]" strokeWidth={1.75} />
+                <FileCode2 className="h-4 w-4 shrink-0 text-[#233347]" strokeWidth={1.75} />
                 <div>
-                  <div className="text-[13.5px] font-medium text-[#171614]">管理 / 新建 Skill</div>
+                  <div className="text-[13.5px] font-medium text-[#233347]">管理 / 新建 Skill</div>
                   <div className="text-xs text-[#7A766E]">编写提示词模板与变量占位符</div>
                 </div>
               </button>
@@ -334,11 +334,11 @@ export default function App() {
                   setScriptsCreateMode('paste');
                   setActiveTab('scripts');
                 }}
-                className="flex w-full items-center gap-3 rounded-xl border border-[#E5E3DC] bg-white px-4 py-3 text-left transition-colors hover:border-[#171614]"
+                className="flex w-full items-center gap-3 rounded-xl border border-[#E5E3DC] bg-white px-4 py-3 text-left transition-colors hover:border-[#244C7E]"
               >
-                <FileText className="h-4 w-4 shrink-0 text-[#171614]" strokeWidth={1.75} />
+                <FileText className="h-4 w-4 shrink-0 text-[#233347]" strokeWidth={1.75} />
                 <div>
-                  <div className="text-[13.5px] font-medium text-[#171614]">新建提示词 / 剧本 (.md)</div>
+                  <div className="text-[13.5px] font-medium text-[#233347]">新建提示词 / 剧本 (.md)</div>
                   <div className="text-xs text-[#7A766E]">直接粘贴文本生成或导入 Markdown</div>
                 </div>
               </button>
@@ -348,11 +348,11 @@ export default function App() {
                   setCreateMenuOpen(false);
                   setActiveTab('pairings');
                 }}
-                className="flex w-full items-center gap-3 rounded-xl border border-[#E5E3DC] bg-white px-4 py-3 text-left transition-colors hover:border-[#171614]"
+                className="flex w-full items-center gap-3 rounded-xl border border-[#E5E3DC] bg-white px-4 py-3 text-left transition-colors hover:border-[#244C7E]"
               >
-                <Link2 className="h-4 w-4 shrink-0 text-[#171614]" strokeWidth={1.75} />
+                <Link2 className="h-4 w-4 shrink-0 text-[#233347]" strokeWidth={1.75} />
                 <div>
-                  <div className="text-[13.5px] font-medium text-[#171614]">收藏角色 × Skill 组合</div>
+                  <div className="text-[13.5px] font-medium text-[#233347]">收藏角色 × Skill 组合</div>
                   <div className="text-xs text-[#7A766E]">绑定常用搭配并一键复制</div>
                 </div>
               </button>
@@ -362,11 +362,11 @@ export default function App() {
                   setCreateMenuOpen(false);
                   setSyncDrawerOpen(true);
                 }}
-                className="flex w-full items-center gap-3 rounded-xl border border-[#E5E3DC] bg-[#F7F6F3] px-4 py-3 text-left transition-colors hover:border-[#171614]"
+                className="flex w-full items-center gap-3 rounded-xl border border-[#E5E3DC] bg-[#F7F6F3] px-4 py-3 text-left transition-colors hover:border-[#244C7E]"
               >
                 <FolderOpen className="h-4 w-4 shrink-0 text-[#595650]" strokeWidth={1.75} />
                 <div>
-                  <div className="text-[13.5px] font-medium text-[#171614]">连接本地文件夹 / 备份</div>
+                  <div className="text-[13.5px] font-medium text-[#233347]">连接本地文件夹 / 备份</div>
                   <div className="text-xs text-[#7A766E]">直连读写或导入导出 ZIP</div>
                 </div>
               </button>
@@ -440,9 +440,9 @@ export default function App() {
           className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-[#F7F6F3]/85 p-6 backdrop-blur-xs"
           aria-hidden="true"
         >
-          <div className="flex w-full max-w-lg flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#171614] bg-white px-8 py-14 text-center shadow-lg">
-            <Upload className="mb-3 h-7 w-7 text-[#171614]" strokeWidth={1.75} />
-            <div className="text-base font-semibold text-[#171614]">
+          <div className="flex w-full max-w-lg flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#244C7E] bg-white px-8 py-14 text-center shadow-lg">
+            <Upload className="mb-3 h-7 w-7 text-[#233347]" strokeWidth={1.75} />
+            <div className="text-base font-semibold text-[#233347]">
               松开即可导入到资产库
             </div>
             <p className="mt-1.5 text-xs leading-relaxed text-[#7A766E]">
@@ -464,7 +464,7 @@ export default function App() {
           role="status"
           aria-live="polite"
           className={`fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full px-4 py-2 text-xs font-medium text-[#F7F6F3] shadow-lg transition-opacity ${
-            vault.toast.tone === 'error' ? 'bg-[#B42318]' : 'bg-[#171614]'
+            vault.toast.tone === 'error' ? 'bg-[#B42318]' : 'bg-[#244C7E]'
           }`}
         >
           {vault.toast.text}

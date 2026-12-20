@@ -106,7 +106,7 @@ export function PairingsView({
           <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#7A766E]">
             Pairings
           </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-[-0.025em] text-[#171614] sm:text-[34px]">
+          <h1 className="mt-2 text-3xl font-semibold tracking-[-0.025em] text-[#233347] sm:text-[34px]">
             角色 × Skill 组合
           </h1>
           <p className="mt-1.5 text-[13px] text-[#7A766E] tabular-nums">
@@ -117,7 +117,7 @@ export function PairingsView({
           type="button"
           onClick={openCreate}
           disabled={faces.length === 0 || skills.length === 0}
-          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#171614] px-4 text-xs font-medium text-[#F7F6F3] whitespace-nowrap transition-colors hover:bg-[#2C2A26] disabled:opacity-40"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#244C7E]text-white whitespace-nowrap transition-colors hover:bg-[#1B3B63] disabled:opacity-40"
         >
           <Plus className="h-3.5 w-3.5" strokeWidth={2} />
           新建组合
@@ -126,7 +126,7 @@ export function PairingsView({
 
       {sorted.length === 0 ? (
         <div className="mt-12 flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#D3D0C6] bg-white/70 px-6 py-20 text-center">
-          <p className="text-sm font-medium text-[#171614]">还没有收藏配对组合</p>
+          <p className="text-sm font-medium text-[#233347]">还没有收藏配对组合</p>
           <p className="mt-1.5 text-xs text-[#7A766E]">
             {faces.length === 0 || skills.length === 0
               ? '请先至少添加 1 项参考资产和 1 条 Skill'
@@ -136,7 +136,7 @@ export function PairingsView({
             <button
               type="button"
               onClick={openCreate}
-              className="mt-6 h-9 rounded-full bg-[#171614] px-5 text-xs font-medium text-[#F7F6F3] hover:bg-[#2C2A26]"
+              className="mt-6 h-9 rounded-full bg-[#244C7E]text-white hover:bg-[#1B3B63]"
             >
               创建第一个组合
             </button>
@@ -175,7 +175,7 @@ export function PairingsView({
                 <div className="flex min-w-0 flex-1 flex-col justify-between">
                   <div>
                     <div className="flex items-start justify-between gap-2">
-                      <h2 className="truncate text-base font-semibold tracking-tight text-[#171614]">
+                      <h2 className="truncate text-base font-semibold tracking-tight text-[#233347]">
                         {pair.name}
                       </h2>
                       <div className="flex items-center gap-0.5 shrink-0">
@@ -186,7 +186,7 @@ export function PairingsView({
                           className="inline-flex h-7 w-7 items-center justify-center rounded text-[#595650] hover:bg-[#F0EFEA]"
                         >
                           <Heart
-                            className={`h-3.5 w-3.5 ${pair.favorite ? 'fill-[#171614] text-[#171614]' : ''}`}
+                            className={`h-3.5 w-3.5 ${pair.favorite ? 'fill-[#244C7E] text-[#244C7E]' : ''}`}
                             strokeWidth={1.75}
                           />
                         </button>
@@ -229,7 +229,7 @@ export function PairingsView({
                           key={sk.id}
                           type="button"
                           onClick={() => onOpenSkill(sk.id)}
-                          className="block text-left text-xs text-[#2C2A26] underline decoration-[#D3D0C6] underline-offset-2 transition-colors hover:text-[#244C7E]"
+                          className="block text-left text-xs text-[#34455A] underline decoration-[#D3D0C6] underline-offset-2 transition-colors hover:text-[#244C7E]"
                         >
                           + {sk.name}
                           <span className="ml-1.5 text-[#9E9A90] no-underline">{sk.category}</span>
@@ -251,7 +251,7 @@ export function PairingsView({
                           `已复制「${pair.name}」完整配方`
                         )
                       }
-                      className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#171614] px-3.5 text-xs font-medium text-[#F7F6F3] whitespace-nowrap transition-colors hover:bg-[#2C2A26]"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#244C7E]text-white whitespace-nowrap transition-colors hover:bg-[#1B3B63]"
                     >
                       <Copy className="h-3 w-3" />
                       合并复制配方
@@ -267,7 +267,7 @@ export function PairingsView({
       {/* Create / Edit Modal */}
       {modalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1E2E42]/45 p-4 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
           onClick={() => setModalOpen(false)}
@@ -277,14 +277,14 @@ export function PairingsView({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-[#E5E3DC] pb-4">
-              <h2 className="text-base font-semibold text-[#171614]">
+              <h2 className="text-base font-semibold text-[#233347]">
                 {editingId ? '编辑配对组合' : '新建配对组合'}
               </h2>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
                 aria-label="关闭"
-                className="text-[#7A766E] hover:text-[#171614]"
+                className="text-[#7A766E] hover:text-[#244C7E]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -301,7 +301,7 @@ export function PairingsView({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="例如：林栖 · 画册定妆组合"
-                  className="mt-1.5 h-10 w-full rounded-lg border border-[#E5E3DC] px-3 text-sm text-[#171614] focus:border-[#171614] focus:outline-none"
+                  className="mt-1.5 h-10 w-full rounded-lg border border-[#E5E3DC] px-3 text-sm text-[#233347] focus:border-[#244C7E] focus:outline-none"
                 />
               </div>
 
@@ -313,7 +313,7 @@ export function PairingsView({
                   id="pair-face"
                   value={faceId}
                   onChange={(e) => setFaceId(e.target.value)}
-                  className="mt-1.5 h-10 w-full rounded-lg border border-[#E5E3DC] bg-white px-3 text-sm text-[#171614] focus:border-[#171614] focus:outline-none"
+                  className="mt-1.5 h-10 w-full rounded-lg border border-[#E5E3DC] bg-white px-3 text-sm text-[#233347] focus:border-[#244C7E] focus:outline-none"
                 >
                   {faces.map((f) => (
                     <option key={f.id} value={f.id}>
@@ -340,9 +340,9 @@ export function PairingsView({
                             type="checkbox"
                             checked={checked}
                             onChange={() => toggleSkillSelect(s.id)}
-                            className="h-3.5 w-3.5 rounded accent-[#171614]"
+                            className="h-3.5 w-3.5 rounded accent-[#244C7E]"
                           />
-                          <span className="font-medium text-[#171614]">{s.name}</span>
+                          <span className="font-medium text-[#233347]">{s.name}</span>
                         </span>
                         <span className="text-[11px] text-[#7A766E]">{s.category}</span>
                       </label>
@@ -361,7 +361,7 @@ export function PairingsView({
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="例如：冷光特写稳，肤质最自然"
-                  className="mt-1.5 w-full rounded-lg border border-[#E5E3DC] p-3 text-xs text-[#171614] focus:border-[#171614] focus:outline-none"
+                  className="mt-1.5 w-full rounded-lg border border-[#E5E3DC] p-3 text-xs text-[#233347] focus:border-[#244C7E] focus:outline-none"
                 />
               </div>
 
@@ -370,7 +370,7 @@ export function PairingsView({
                   type="checkbox"
                   checked={favorite}
                   onChange={(e) => setFavorite(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded accent-[#171614]"
+                  className="h-3.5 w-3.5 rounded accent-[#244C7E]"
                 />
                 置顶收藏到总览页
               </label>
@@ -381,14 +381,14 @@ export function PairingsView({
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="h-9 rounded-lg border border-[#E5E3DC] bg-white px-4 text-xs font-medium text-[#171614] hover:border-[#9E9A90]"
+                  className="h-9 rounded-lg border border-[#E5E3DC] bg-white px-4 text-xs font-medium text-[#233347] hover:border-[#9E9A90]"
                 >
                   取消
                 </button>
                 <button
                   type="button"
                   onClick={handleSubmit}
-                  className="h-9 rounded-lg bg-[#171614] px-5 text-xs font-medium text-white hover:bg-[#2C2A26]"
+                  className="h-9 rounded-lg bg-[#244C7E] px-5 text-xs font-medium text-white hover:bg-[#1B3B63]"
                 >
                   保存组合
                 </button>

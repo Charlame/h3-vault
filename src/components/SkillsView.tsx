@@ -254,7 +254,7 @@ export function SkillsView({
           <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#7A766E]">
             Prompt Skills
           </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-[-0.025em] text-[#171614] sm:text-[34px]">
+          <h1 className="mt-2 text-3xl font-semibold tracking-[-0.025em] text-[#233347] sm:text-[34px]">
             Skills 管理
           </h1>
           <p className="mt-1.5 text-[13px] text-[#7A766E] tabular-nums">
@@ -266,7 +266,7 @@ export function SkillsView({
         <button
           type="button"
           onClick={startCreate}
-          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#171614] px-4 text-xs font-medium text-[#F7F6F3] whitespace-nowrap transition-colors hover:bg-[#2C2A26]"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#244C7E]text-white whitespace-nowrap transition-colors hover:bg-[#1B3B63]"
         >
           <Plus className="h-3.5 w-3.5" strokeWidth={2} />
           新建 Skill
@@ -280,8 +280,8 @@ export function SkillsView({
           onClick={() => setActiveCategory('ALL')}
           className={`whitespace-nowrap pb-0.5 transition-colors ${
             activeCategory === 'ALL'
-              ? 'border-b border-[#171614] font-medium text-[#171614]'
-              : 'text-[#7A766E] hover:text-[#171614]'
+              ? 'border-b border-[#244C7E] font-medium text-[#244C7E]'
+              : 'text-[#7A766E] hover:text-[#244C7E]'
           }`}
         >
           全部（{skills.length}）
@@ -291,8 +291,8 @@ export function SkillsView({
           onClick={() => setActiveCategory('FAV')}
           className={`whitespace-nowrap pb-0.5 transition-colors ${
             activeCategory === 'FAV'
-              ? 'border-b border-[#171614] font-medium text-[#171614]'
-              : 'text-[#7A766E] hover:text-[#171614]'
+              ? 'border-b border-[#244C7E] font-medium text-[#244C7E]'
+              : 'text-[#7A766E] hover:text-[#244C7E]'
           }`}
         >
           已收藏（{skills.filter((s) => s.favorite).length}）
@@ -306,8 +306,8 @@ export function SkillsView({
                 onClick={() => setActiveCategory(cat)}
                 className={`whitespace-nowrap pb-0.5 transition-colors ${
                   activeCategory === cat
-                    ? 'border-b border-[#171614] font-medium text-[#171614]'
-                    : 'text-[#7A766E] hover:text-[#171614]'
+                    ? 'border-b border-[#244C7E] font-medium text-[#244C7E]'
+                    : 'text-[#7A766E] hover:text-[#244C7E]'
                 }`}
               >
                 {cat}（{count}）
@@ -341,13 +341,13 @@ export function SkillsView({
               }}
               placeholder="分类名称"
               autoFocus
-              className="h-6 w-24 rounded border border-[#171614] bg-white px-2 text-xs text-[#171614] focus:outline-none"
+              className="h-6 w-24 rounded border border-[#244C7E] bg-white px-2 text-xs text-[#233347] focus:outline-none"
             />
             <button
               type="button"
               onClick={handleAddCat}
               aria-label="确认添加分类"
-              className="text-[#171614]"
+              className="text-[#233347]"
             >
               <Check className="h-3.5 w-3.5" />
             </button>
@@ -367,7 +367,7 @@ export function SkillsView({
           <button
             type="button"
             onClick={() => setAddingCat(true)}
-            className="inline-flex items-center gap-1 text-[#7A766E] hover:text-[#171614]"
+            className="inline-flex items-center gap-1 text-[#7A766E] hover:text-[#244C7E]"
           >
             <Plus className="h-3 w-3" />
             分类
@@ -386,14 +386,14 @@ export function SkillsView({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="搜索 Skill 名称、正文或标签…"
-              className="h-9 w-full rounded-lg border border-[#E5E3DC] bg-white pl-9 pr-8 text-xs text-[#171614] placeholder:text-[#9E9A90] focus:border-[#171614] focus:outline-none"
+              className="h-9 w-full rounded-lg border border-[#E5E3DC] bg-white pl-9 pr-8 text-xs text-[#233347] placeholder:text-[#9E9A90] focus:border-[#244C7E] focus:outline-none"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label="清除搜索"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#9E9A90] hover:text-[#171614]"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#9E9A90] hover:text-[#244C7E]"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -423,11 +423,11 @@ export function SkillsView({
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="truncate text-[14px] font-medium text-[#171614]">
+                        <span className="truncate text-[14px] font-medium text-[#233347]">
                           {skill.name}
                         </span>
                         {skill.favorite && (
-                          <Heart className="h-3 w-3 shrink-0 fill-[#171614] text-[#171614]" />
+                          <Heart className="h-3 w-3 shrink-0 fill-[#244C7E] text-[#244C7E]" />
                         )}
                       </div>
                       <div className="mt-1 flex items-center gap-1.5 text-[11px] text-[#7A766E]">
@@ -448,7 +448,7 @@ export function SkillsView({
           {editing ? (
             <div className="rounded-xl border border-[#E5E3DC] bg-white p-6">
               <div className="flex items-center justify-between border-b border-[#E5E3DC] pb-4">
-                <h2 className="text-base font-semibold text-[#171614]">
+                <h2 className="text-base font-semibold text-[#233347]">
                   {creatingNew ? '新建 Skill' : '编辑 Skill'}
                 </h2>
                 <button
@@ -459,7 +459,7 @@ export function SkillsView({
                     setFormError('');
                   }}
                   aria-label="取消编辑"
-                  className="text-[#7A766E] hover:text-[#171614]"
+                  className="text-[#7A766E] hover:text-[#244C7E]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -476,7 +476,7 @@ export function SkillsView({
                     value={draftName}
                     onChange={(e) => setDraftName(e.target.value)}
                     placeholder="例如：北窗柔光画廊棚"
-                    className="mt-1.5 h-10 w-full rounded-lg border border-[#E5E3DC] bg-white px-3 text-sm text-[#171614] focus:border-[#171614] focus:outline-none"
+                    className="mt-1.5 h-10 w-full rounded-lg border border-[#E5E3DC] bg-white px-3 text-sm text-[#233347] focus:border-[#244C7E] focus:outline-none"
                   />
                 </div>
 
@@ -492,7 +492,7 @@ export function SkillsView({
                       id="skill-cat"
                       value={draftCategory}
                       onChange={(e) => setDraftCategory(e.target.value)}
-                      className="mt-1.5 h-10 w-full rounded-lg border border-[#E5E3DC] bg-white px-3 text-sm text-[#171614] focus:border-[#171614] focus:outline-none"
+                      className="mt-1.5 h-10 w-full rounded-lg border border-[#E5E3DC] bg-white px-3 text-sm text-[#233347] focus:border-[#244C7E] focus:outline-none"
                     >
                       {categories.map((cat) => (
                         <option key={cat} value={cat}>
@@ -513,7 +513,7 @@ export function SkillsView({
                       id="skill-model"
                       value={draftModel}
                       onChange={(e) => setDraftModel(e.target.value as ModelTag)}
-                      className="mt-1.5 h-10 w-full rounded-lg border border-[#E5E3DC] bg-white px-3 text-sm text-[#171614] focus:border-[#171614] focus:outline-none"
+                      className="mt-1.5 h-10 w-full rounded-lg border border-[#E5E3DC] bg-white px-3 text-sm text-[#233347] focus:border-[#244C7E] focus:outline-none"
                     >
                       <option value="通用">通用</option>
                       <option value="H3 Image">H3 Image</option>
@@ -532,7 +532,7 @@ export function SkillsView({
                     value={draftTags}
                     onChange={(e) => setDraftTags(e.target.value)}
                     placeholder="棚拍, 柔光, 低反差"
-                    className="mt-1.5 h-10 w-full rounded-lg border border-[#E5E3DC] bg-white px-3 text-sm text-[#171614] focus:border-[#171614] focus:outline-none"
+                    className="mt-1.5 h-10 w-full rounded-lg border border-[#E5E3DC] bg-white px-3 text-sm text-[#233347] focus:border-[#244C7E] focus:outline-none"
                   />
                 </div>
 
@@ -554,7 +554,7 @@ export function SkillsView({
                     value={draftContent}
                     onChange={(e) => setDraftContent(e.target.value)}
                     placeholder="在这里写下你的提示词结构、控制词或 Markdown 规则…"
-                    className="mt-1.5 w-full rounded-lg border border-[#E5E3DC] bg-[#F7F6F3] p-3 font-mono text-[13px] leading-relaxed text-[#171614] focus:border-[#171614] focus:bg-white focus:outline-none"
+                    className="mt-1.5 w-full rounded-lg border border-[#E5E3DC] bg-[#F7F6F3] p-3 font-mono text-[13px] leading-relaxed text-[#233347] focus:border-[#244C7E] focus:bg-white focus:outline-none"
                   />
                 </div>
 
@@ -568,7 +568,7 @@ export function SkillsView({
                     value={draftNotes}
                     onChange={(e) => setDraftNotes(e.target.value)}
                     placeholder="记录推荐 CFG、常见翻车点或适用题材…"
-                    className="mt-1.5 w-full rounded-lg border border-[#E5E3DC] bg-white p-3 text-xs leading-relaxed text-[#171614] focus:border-[#171614] focus:outline-none"
+                    className="mt-1.5 w-full rounded-lg border border-[#E5E3DC] bg-white p-3 text-xs leading-relaxed text-[#233347] focus:border-[#244C7E] focus:outline-none"
                   />
                 </div>
 
@@ -577,7 +577,7 @@ export function SkillsView({
                     type="checkbox"
                     checked={draftFavorite}
                     onChange={(e) => setDraftFavorite(e.target.checked)}
-                    className="h-4 w-4 rounded border-[#D3D0C6] accent-[#171614]"
+                    className="h-4 w-4 rounded border-[#D3D0C6] accent-[#244C7E]"
                   />
                   设为收藏常用
                 </label>
@@ -594,14 +594,14 @@ export function SkillsView({
                       setCreatingNew(false);
                       setFormError('');
                     }}
-                    className="h-9 rounded-lg border border-[#E5E3DC] bg-white px-4 text-xs font-medium text-[#171614] hover:border-[#9E9A90]"
+                    className="h-9 rounded-lg border border-[#E5E3DC] bg-white px-4 text-xs font-medium text-[#233347] hover:border-[#9E9A90]"
                   >
                     取消
                   </button>
                   <button
                     type="button"
                     onClick={handleSave}
-                    className="h-9 rounded-lg bg-[#171614] px-5 text-xs font-medium text-white hover:bg-[#2C2A26]"
+                    className="h-9 rounded-lg bg-[#244C7E] px-5 text-xs font-medium text-white hover:bg-[#1B3B63]"
                   >
                     保存 Skill
                   </button>
@@ -612,7 +612,7 @@ export function SkillsView({
             <div className="rounded-xl border border-[#E5E3DC] bg-white p-6 sm:p-8">
               <div className="flex flex-col gap-4 border-b border-[#E5E3DC] pb-5 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
-                  <h2 className="text-2xl font-semibold tracking-tight text-[#171614]">
+                  <h2 className="text-2xl font-semibold tracking-tight text-[#233347]">
                     {selectedSkill.name}
                   </h2>
                   <div className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-xs text-[#7A766E]">
@@ -638,7 +638,7 @@ export function SkillsView({
                           void submitRenameFile();
                         }}
                       >
-                        <div className="flex min-w-0 items-center rounded-md border border-[#171614] bg-white px-2 py-0.5 font-mono text-[11px] text-[#171614]">
+                        <div className="flex min-w-0 items-center rounded-md border border-[#244C7E] bg-white px-2 py-0.5 font-mono text-[11px] text-[#233347]">
                           <input
                             type="text"
                             value={fileNameDraft}
@@ -652,7 +652,7 @@ export function SkillsView({
                             aria-label="新 Skill 文件名"
                             autoFocus
                             disabled={savingFileName}
-                            className="h-5 w-40 min-w-[80px] bg-transparent font-mono text-[11px] text-[#171614] focus:outline-none sm:w-52"
+                            className="h-5 w-40 min-w-[80px] bg-transparent font-mono text-[11px] text-[#233347] focus:outline-none sm:w-52"
                           />
                           <span className="shrink-0 text-[#7A766E]">
                             {selectedFileParts.ext || '.md'}
@@ -662,7 +662,7 @@ export function SkillsView({
                           type="submit"
                           disabled={savingFileName}
                           aria-label="确认重命名文件"
-                          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#171614] text-white transition-colors hover:bg-[#2C2A26] disabled:opacity-50"
+                          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#244C7E] text-white transition-colors hover:bg-[#1B3B63] disabled:opacity-50"
                         >
                           <Check className="h-3 w-3" strokeWidth={2} />
                         </button>
@@ -671,7 +671,7 @@ export function SkillsView({
                           onClick={cancelRenameFile}
                           disabled={savingFileName}
                           aria-label="取消重命名文件"
-                          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[#E5E3DC] bg-white text-[#7A766E] transition-colors hover:text-[#171614]"
+                          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[#E5E3DC] bg-white text-[#7A766E] transition-colors hover:text-[#244C7E]"
                         >
                           <X className="h-3 w-3" strokeWidth={2} />
                         </button>
@@ -694,7 +694,7 @@ export function SkillsView({
                           type="button"
                           onClick={startRenameFile}
                           aria-label="重命名 Skill 文件"
-                          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-[#7A766E] transition-colors hover:bg-[#F0EFEA] hover:text-[#171614]"
+                          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-[#7A766E] transition-colors hover:bg-[#F0EFEA] hover:text-[#244C7E]"
                         >
                           <Pencil className="h-3 w-3" strokeWidth={1.75} />
                           重命名文件
@@ -710,7 +710,7 @@ export function SkillsView({
                     onClick={() =>
                       onCopyText(selectedSkill.content, `已复制 Skill「${selectedSkill.name}」`)
                     }
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#171614] px-3.5 text-xs font-medium text-white whitespace-nowrap transition-colors hover:bg-[#2C2A26]"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#244C7E] px-3.5 text-xs font-medium text-white whitespace-nowrap transition-colors hover:bg-[#1B3B63]"
                   >
                     <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
                     复制内容
@@ -719,10 +719,10 @@ export function SkillsView({
                     type="button"
                     onClick={() => onToggleFavorite(selectedSkill.id)}
                     aria-label={selectedSkill.favorite ? '取消收藏' : '收藏'}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E3DC] bg-white text-[#595650] hover:border-[#9E9A90] hover:text-[#171614]"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E3DC] bg-white text-[#595650] hover:border-[#9E9A90] hover:text-[#244C7E]"
                   >
                     <Heart
-                      className={`h-4 w-4 ${selectedSkill.favorite ? 'fill-[#171614] text-[#171614]' : ''}`}
+                      className={`h-4 w-4 ${selectedSkill.favorite ? 'fill-[#244C7E] text-[#244C7E]' : ''}`}
                       strokeWidth={1.75}
                     />
                   </button>
@@ -730,7 +730,7 @@ export function SkillsView({
                     type="button"
                     onClick={() => startEdit(selectedSkill)}
                     aria-label="编辑"
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E3DC] bg-white text-[#595650] hover:border-[#9E9A90] hover:text-[#171614]"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E3DC] bg-white text-[#595650] hover:border-[#9E9A90] hover:text-[#244C7E]"
                   >
                     <Pencil className="h-4 w-4" strokeWidth={1.75} />
                   </button>
@@ -756,7 +756,7 @@ export function SkillsView({
                     </div>
                   )}
                 </div>
-                <pre className="mt-2.5 whitespace-pre-wrap break-words rounded-lg border border-[#E5E3DC] bg-[#F7F6F3] p-4 font-mono text-[13px] leading-[1.7] text-[#171614]">
+                <pre className="mt-2.5 whitespace-pre-wrap break-words rounded-lg border border-[#E5E3DC] bg-[#F7F6F3] p-4 font-mono text-[13px] leading-[1.7] text-[#233347]">
                   {renderHighlightedTemplate(selectedSkill.content)}
                 </pre>
               </div>
@@ -796,7 +796,7 @@ export function SkillsView({
                             alt={face.name}
                             className="h-11 w-9 rounded"
                           />
-                          <div className="text-xs font-medium text-[#171614]">{face.name}</div>
+                          <div className="text-xs font-medium text-[#233347]">{face.name}</div>
                         </button>
                       );
                     })}
@@ -806,11 +806,11 @@ export function SkillsView({
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#D3D0C6] bg-white px-6 py-24 text-center">
-              <p className="text-sm font-medium text-[#171614]">选择左侧 Skill 查看或创建新模板</p>
+              <p className="text-sm font-medium text-[#233347]">选择左侧 Skill 查看或创建新模板</p>
               <button
                 type="button"
                 onClick={startCreate}
-                className="mt-4 h-9 rounded-lg bg-[#171614] px-4 text-xs font-medium text-white hover:bg-[#2C2A26]"
+                className="mt-4 h-9 rounded-lg bg-[#244C7E] px-4 text-xs font-medium text-white hover:bg-[#1B3B63]"
               >
                 新建 Skill
               </button>

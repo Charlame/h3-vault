@@ -226,7 +226,7 @@ export function FacesGalleryView({
           <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#7A766E]">
             Visual Reference
           </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-[-0.025em] text-[#171614] sm:text-[34px]">
+          <h1 className="mt-2 text-3xl font-semibold tracking-[-0.025em] text-[#233347] sm:text-[34px]">
             角色与参考图
           </h1>
           <p className="mt-1.5 text-[13px] text-[#7A766E] tabular-nums">
@@ -242,8 +242,8 @@ export function FacesGalleryView({
               onClick={() => (organizeMode ? exitOrganizeMode() : setOrganizeMode(true))}
               className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-4 text-xs font-medium whitespace-nowrap transition-colors ${
                 organizeMode
-                  ? 'border-[#171614] bg-[#171614] text-[#F7F6F3]'
-                  : 'border-[#E5E3DC] bg-white text-[#595650] hover:border-[#C9C6BC] hover:text-[#171614]'
+                  ? 'border-[#244C7E] bg-[#244C7E]text-white'
+                  : 'border-[#E5E3DC] bg-white text-[#595650] hover:border-[#C9C6BC] hover:text-[#244C7E]'
               }`}
             >
               <FolderPlus className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -253,7 +253,7 @@ export function FacesGalleryView({
           <button
             type="button"
             onClick={onOpenSyncDrawer}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E5E3DC] bg-white px-4 text-xs font-medium text-[#595650] whitespace-nowrap transition-colors hover:border-[#C9C6BC] hover:text-[#171614]"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E5E3DC] bg-white px-4 text-xs font-medium text-[#595650] whitespace-nowrap transition-colors hover:border-[#C9C6BC] hover:text-[#244C7E]"
           >
             <HardDrive className="h-3.5 w-3.5" strokeWidth={1.75} />
             导入 / 备份
@@ -261,7 +261,7 @@ export function FacesGalleryView({
           <button
             type="button"
             onClick={() => onOpenCreate(defaultAddCategory)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#171614] px-4 text-xs font-medium text-[#F7F6F3] whitespace-nowrap transition-colors hover:bg-[#2C2A26]"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#244C7E]text-white whitespace-nowrap transition-colors hover:bg-[#1B3B63]"
           >
             <Plus className="h-3.5 w-3.5" strokeWidth={2} />
             {createLabel}
@@ -289,8 +289,8 @@ export function FacesGalleryView({
               }}
               className={`relative flex items-baseline gap-1.5 py-3.5 whitespace-nowrap shrink-0 transition-colors ${
                 active
-                  ? 'font-medium text-[#171614]'
-                  : 'text-[#7A766E] hover:text-[#171614]'
+                  ? 'font-medium text-[#233347]'
+                  : 'text-[#7A766E] hover:text-[#244C7E]'
               }`}
             >
               <span>{tab.label}</span>
@@ -304,7 +304,7 @@ export function FacesGalleryView({
               {active && (
                 <span
                   aria-hidden="true"
-                  className="absolute inset-x-0 bottom-[-1px] h-[1.5px] bg-[#171614]"
+                  className="absolute inset-x-0 bottom-[-1px] h-[1.5px] bg-[#244C7E]"
                 />
               )}
             </button>
@@ -323,7 +323,7 @@ export function FacesGalleryView({
         >
           <div className="text-xs text-[#595650]">
             勾选需要收纳进同一文件夹的参考图卡片（已选{' '}
-            <span className="font-mono font-semibold text-[#171614] tabular-nums">
+            <span className="font-mono font-semibold text-[#233347] tabular-nums">
               {selectedIds.length}
             </span>{' '}
             项），例如同一个角色的正脸、侧颜与三视图。
@@ -334,12 +334,12 @@ export function FacesGalleryView({
               value={mergeName}
               onChange={(e) => setMergeName(e.target.value)}
               placeholder="输入分组名称…"
-              className="h-8 w-44 rounded-lg border border-[#E5E3DC] bg-[#F7F6F3] px-2.5 text-xs text-[#171614] focus:border-[#171614] focus:bg-white focus:outline-none"
+              className="h-8 w-44 rounded-lg border border-[#E5E3DC] bg-[#F7F6F3] px-2.5 text-xs text-[#233347] focus:border-[#244C7E] focus:bg-white focus:outline-none"
             />
             <button
               type="submit"
               disabled={selectedIds.length < 2 || merging}
-              className="inline-flex h-8 items-center gap-1 rounded-full bg-[#171614] px-3.5 text-xs font-medium text-[#F7F6F3] whitespace-nowrap transition-colors hover:bg-[#2C2A26] disabled:opacity-40"
+              className="inline-flex h-8 items-center gap-1 rounded-full bg-[#244C7E]text-white whitespace-nowrap transition-colors hover:bg-[#1B3B63] disabled:opacity-40"
             >
               <FolderPlus className="h-3.5 w-3.5" strokeWidth={1.75} />
               合并归组
@@ -347,7 +347,7 @@ export function FacesGalleryView({
             <button
               type="button"
               onClick={exitOrganizeMode}
-              className="h-8 rounded-full border border-[#E5E3DC] bg-white px-3 text-xs text-[#7A766E] hover:text-[#171614]"
+              className="h-8 rounded-full border border-[#E5E3DC] bg-white px-3 text-xs text-[#7A766E] hover:text-[#244C7E]"
             >
               取消
             </button>
@@ -366,14 +366,14 @@ export function FacesGalleryView({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="搜索名称、Seed、Prompt…"
-              className="h-9 w-full rounded-full border border-[#E5E3DC] bg-white pl-9 pr-8 text-xs text-[#171614] placeholder:text-[#9E9A90] transition-colors focus:border-[#171614] focus:outline-none"
+              className="h-9 w-full rounded-full border border-[#E5E3DC] bg-white pl-9 pr-8 text-xs text-[#233347] placeholder:text-[#9E9A90] transition-colors focus:border-[#244C7E] focus:outline-none"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label="清除搜索"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#9E9A90] hover:text-[#171614]"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#9E9A90] hover:text-[#244C7E]"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -393,8 +393,8 @@ export function FacesGalleryView({
                 onClick={() => setModelFilter(m)}
                 className={`h-8 rounded-full px-3 text-xs font-medium whitespace-nowrap transition-colors ${
                   modelFilter === m
-                    ? 'bg-white text-[#171614]'
-                    : 'text-[#595650] hover:text-[#171614]'
+                    ? 'bg-white text-[#233347]'
+                    : 'text-[#595650] hover:text-[#244C7E]'
                 }`}
               >
                 {m === 'ALL' ? '全部模型' : m}
@@ -408,8 +408,8 @@ export function FacesGalleryView({
             onClick={() => setOnlyFav((v) => !v)}
             className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium whitespace-nowrap transition-colors ${
               onlyFav
-                ? 'border-[#171614] bg-[#171614] text-[#F7F6F3]'
-                : 'border-[#E5E3DC] bg-white text-[#595650] hover:border-[#C9C6BC] hover:text-[#171614]'
+                ? 'border-[#244C7E] bg-[#244C7E]text-white'
+                : 'border-[#E5E3DC] bg-white text-[#595650] hover:border-[#C9C6BC] hover:text-[#244C7E]'
             }`}
           >
             <Heart className={`h-3.5 w-3.5 ${onlyFav ? 'fill-[#F7F6F3]' : ''}`} strokeWidth={1.75} />
@@ -434,8 +434,8 @@ export function FacesGalleryView({
                   aria-pressed={gridSize === opt.id}
                   className={`h-8 min-w-[32px] rounded-full px-2.5 text-xs font-medium whitespace-nowrap transition-colors ${
                     gridSize === opt.id
-                      ? 'bg-white text-[#171614]'
-                      : 'text-[#595650] hover:text-[#171614]'
+                      ? 'bg-white text-[#233347]'
+                      : 'text-[#595650] hover:text-[#244C7E]'
                   }`}
                 >
                   {opt.label}
@@ -452,7 +452,7 @@ export function FacesGalleryView({
               id="face-sort"
               value={sortOrder}
               onChange={(e) => setSortOrder(e.target.value as SortOrder)}
-              className="h-9 rounded-full border border-[#E5E3DC] bg-white px-3.5 text-xs text-[#171614] focus:border-[#171614] focus:outline-none"
+              className="h-9 rounded-full border border-[#E5E3DC] bg-white px-3.5 text-xs text-[#233347] focus:border-[#244C7E] focus:outline-none"
             >
               <option value="updated">最近更新</option>
               <option value="favorite">收藏优先</option>
@@ -470,8 +470,8 @@ export function FacesGalleryView({
             onClick={() => setActiveTag('ALL')}
             className={`whitespace-nowrap pb-0.5 transition-colors ${
               activeTag === 'ALL'
-                ? 'border-b border-[#171614] font-medium text-[#171614]'
-                : 'text-[#7A766E] hover:text-[#171614]'
+                ? 'border-b border-[#244C7E] font-medium text-[#244C7E]'
+                : 'text-[#7A766E] hover:text-[#244C7E]'
             }`}
           >
             全部标签
@@ -483,8 +483,8 @@ export function FacesGalleryView({
               onClick={() => setActiveTag((curr) => (curr === tag ? 'ALL' : tag))}
               className={`whitespace-nowrap pb-0.5 transition-colors ${
                 activeTag === tag
-                  ? 'border-b border-[#171614] font-medium text-[#171614]'
-                  : 'text-[#7A766E] hover:text-[#171614]'
+                  ? 'border-b border-[#244C7E] font-medium text-[#244C7E]'
+                  : 'text-[#7A766E] hover:text-[#244C7E]'
               }`}
             >
               {tag}
@@ -496,7 +496,7 @@ export function FacesGalleryView({
       {/* Gallery Grid */}
       {filtered.length === 0 ? (
         <div className="mt-12 flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#D3D0C6] bg-white/70 px-6 py-24 text-center">
-          <p className="text-[15px] font-medium text-[#171614]">{emptyTitle}</p>
+          <p className="text-[15px] font-medium text-[#233347]">{emptyTitle}</p>
           <p className="mt-1.5 text-xs text-[#7A766E]">
             {categoryScoped.length === 0
               ? '点击添加参考图，或直接将图片拖入窗口即可自动收录'
@@ -507,7 +507,7 @@ export function FacesGalleryView({
               <button
                 type="button"
                 onClick={resetFilters}
-                className="h-9 rounded-full border border-[#E5E3DC] bg-white px-5 text-xs font-medium text-[#171614] hover:border-[#C9C6BC]"
+                className="h-9 rounded-full border border-[#E5E3DC] bg-white px-5 text-xs font-medium text-[#233347] hover:border-[#C9C6BC]"
               >
                 清除筛选
               </button>
@@ -515,7 +515,7 @@ export function FacesGalleryView({
               <button
                 type="button"
                 onClick={() => onOpenCreate(defaultAddCategory)}
-                className="h-9 rounded-full bg-[#171614] px-5 text-xs font-medium text-[#F7F6F3] hover:bg-[#2C2A26]"
+                className="h-9 rounded-full bg-[#244C7E]text-white hover:bg-[#1B3B63]"
               >
                 {createLabel}
               </button>

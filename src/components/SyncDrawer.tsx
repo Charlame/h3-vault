@@ -85,7 +85,7 @@ export function SyncDrawer({
   return (
     <>
       <div
-        className="fixed inset-0 z-40 flex justify-end bg-black/35 backdrop-blur-[1px]"
+        className="fixed inset-0 z-40 flex justify-end bg-[#1E2E42]/35 backdrop-blur-[1px]"
         role="dialog"
         aria-modal="true"
         aria-label="本地目录与备份管理"
@@ -98,7 +98,7 @@ export function SyncDrawer({
           {/* Header */}
           <div className="flex items-center justify-between border-b border-[#E5E3DC] px-6 py-5">
             <div>
-              <h2 className="text-base font-semibold tracking-[-0.01em] text-[#171614]">本地目录与备份</h2>
+              <h2 className="text-base font-semibold tracking-[-0.01em] text-[#233347]">本地目录与备份</h2>
               <p className="mt-0.5 text-xs text-[#7A766E] tabular-nums">
                 {faceCount} 参考图 · {skillCount} Skills · {scriptCount} 剧本 · {pairingCount} 组合
               </p>
@@ -107,7 +107,7 @@ export function SyncDrawer({
               type="button"
               onClick={onClose}
               aria-label="关闭抽屉"
-              className="text-[#7A766E] hover:text-[#171614]"
+              className="text-[#7A766E] hover:text-[#244C7E]"
             >
               <X className="h-4 w-4" />
             </button>
@@ -117,7 +117,7 @@ export function SyncDrawer({
             {/* Current Status */}
             <section className="rounded-xl border border-[#E5E3DC] bg-[#F7F6F3] p-4">
               <div className="text-[11px] font-medium text-[#7A766E]">当前存储模式</div>
-              <div className="mt-1 text-sm font-semibold text-[#171614]">
+              <div className="mt-1 text-sm font-semibold text-[#233347]">
                 {syncState.mode === 'directory' && syncState.directoryName
                   ? `直连本地文件夹 · ${syncState.directoryName}`
                   : isSample
@@ -141,7 +141,7 @@ export function SyncDrawer({
 
             {/* Direct Directory Sync */}
             <section>
-              <h3 className="text-xs font-medium text-[#171614]">1. 直连本地文件夹（推荐 Chrome / Edge）</h3>
+              <h3 className="text-xs font-medium text-[#233347]">1. 直连本地文件夹（推荐 Chrome / Edge）</h3>
               <p className="mt-1.5 text-xs leading-relaxed text-[#7A766E]">
                 选择你用来放角色、场景参考图与 Skills 的目录后，新增/编辑都会实时写入该目录，不会上传任何云端服务器。
               </p>
@@ -152,7 +152,7 @@ export function SyncDrawer({
                     type="button"
                     onClick={onReconnectDirectory}
                     disabled={syncState.busy}
-                    className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#171614] px-4 text-xs font-medium text-white hover:bg-[#2C2A26] disabled:opacity-50"
+                    className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#244C7E] px-4 text-xs font-medium text-white hover:bg-[#1B3B63] disabled:opacity-50"
                   >
                     <FolderOpen className="h-4 w-4" strokeWidth={1.75} />
                     重新授权「{syncState.directoryName}」
@@ -162,7 +162,7 @@ export function SyncDrawer({
                     type="button"
                     onClick={onConnectDirectory}
                     disabled={syncState.busy || !syncState.fsApiSupported}
-                    className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#171614] px-4 text-xs font-medium text-white hover:bg-[#2C2A26] disabled:opacity-45"
+                    className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#244C7E] px-4 text-xs font-medium text-white hover:bg-[#1B3B63] disabled:opacity-45"
                   >
                     <FolderOpen className="h-4 w-4" strokeWidth={1.75} />
                     {syncState.mode === 'directory' ? '切换其他本地文件夹' : '选择本地文件夹'}
@@ -175,7 +175,7 @@ export function SyncDrawer({
                       type="button"
                       onClick={onRefreshDirectory}
                       disabled={syncState.busy}
-                      className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#E5E3DC] bg-white text-xs font-medium text-[#171614] hover:border-[#9E9A90] disabled:opacity-50"
+                      className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#E5E3DC] bg-white text-xs font-medium text-[#233347] hover:border-[#9E9A90] disabled:opacity-50"
                     >
                       <RefreshCw className={`h-3.5 w-3.5 ${syncState.busy ? 'animate-spin' : ''}`} />
                       从目录读取
@@ -184,7 +184,7 @@ export function SyncDrawer({
                       type="button"
                       onClick={onPushToDirectory}
                       disabled={syncState.busy}
-                      className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#E5E3DC] bg-white text-xs font-medium text-[#171614] hover:border-[#9E9A90] disabled:opacity-50"
+                      className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#E5E3DC] bg-white text-xs font-medium text-[#233347] hover:border-[#9E9A90] disabled:opacity-50"
                     >
                       <Upload className="h-3.5 w-3.5" />
                       全量写入目录
@@ -196,7 +196,7 @@ export function SyncDrawer({
                   <button
                     type="button"
                     onClick={onDisconnectDirectory}
-                    className="w-full py-1.5 text-center text-xs text-[#7A766E] hover:text-[#171614]"
+                    className="w-full py-1.5 text-center text-xs text-[#7A766E] hover:text-[#244C7E]"
                   >
                     断开当前文件夹连接
                   </button>
@@ -213,13 +213,13 @@ export function SyncDrawer({
             {/* Import / Export Backups */}
             <section className="border-t border-[#E5E3DC] pt-6">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-medium text-[#171614]">2. 导入与导出备份</h3>
+                <h3 className="text-xs font-medium text-[#233347]">2. 导入与导出备份</h3>
                 <div className="inline-flex rounded-md bg-[#ECEAE3] p-0.5 text-[11px]">
                   <button
                     type="button"
                     onClick={() => setImportMode('merge')}
                     className={`rounded px-2 py-0.5 font-medium ${
-                      importMode === 'merge' ? 'bg-white text-[#171614]' : 'text-[#7A766E]'
+                      importMode === 'merge' ? 'bg-white text-[#233347]' : 'text-[#7A766E]'
                     }`}
                   >
                     合并
@@ -228,7 +228,7 @@ export function SyncDrawer({
                     type="button"
                     onClick={() => setImportMode('replace')}
                     className={`rounded px-2 py-0.5 font-medium ${
-                      importMode === 'replace' ? 'bg-white text-[#171614]' : 'text-[#7A766E]'
+                      importMode === 'replace' ? 'bg-white text-[#233347]' : 'text-[#7A766E]'
                     }`}
                   >
                     覆盖
@@ -266,7 +266,7 @@ export function SyncDrawer({
                   type="button"
                   onClick={() => folderInputRef.current?.click()}
                   disabled={syncState.busy}
-                  className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-[#E5E3DC] bg-white text-xs font-medium text-[#171614] hover:border-[#9E9A90] disabled:opacity-50"
+                  className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-[#E5E3DC] bg-white text-xs font-medium text-[#233347] hover:border-[#9E9A90] disabled:opacity-50"
                 >
                   <FolderUp className="h-3.5 w-3.5" strokeWidth={1.75} />
                   导入本地文件夹（自动扫描图片与 Markdown）
@@ -276,7 +276,7 @@ export function SyncDrawer({
                   type="button"
                   onClick={() => backupInputRef.current?.click()}
                   disabled={syncState.busy}
-                  className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-[#E5E3DC] bg-white text-xs font-medium text-[#171614] hover:border-[#9E9A90] disabled:opacity-50"
+                  className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-[#E5E3DC] bg-white text-xs font-medium text-[#233347] hover:border-[#9E9A90] disabled:opacity-50"
                 >
                   <Upload className="h-3.5 w-3.5" strokeWidth={1.75} />
                   导入备份包（.zip / vault.json）
@@ -287,7 +287,7 @@ export function SyncDrawer({
                     type="button"
                     onClick={onExportZip}
                     disabled={syncState.busy}
-                    className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#E5E3DC] bg-white text-xs font-medium text-[#171614] hover:border-[#9E9A90] disabled:opacity-50"
+                    className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#E5E3DC] bg-white text-xs font-medium text-[#233347] hover:border-[#9E9A90] disabled:opacity-50"
                   >
                     <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
                     导出 ZIP 全量包
@@ -296,7 +296,7 @@ export function SyncDrawer({
                     type="button"
                     onClick={onExportJson}
                     disabled={syncState.busy}
-                    className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#E5E3DC] bg-white text-xs font-medium text-[#595650] hover:border-[#9E9A90] hover:text-[#171614] disabled:opacity-50"
+                    className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#E5E3DC] bg-white text-xs font-medium text-[#595650] hover:border-[#9E9A90] hover:text-[#244C7E] disabled:opacity-50"
                   >
                     <FileJson className="h-3.5 w-3.5" strokeWidth={1.75} />
                     仅导出 JSON
@@ -307,9 +307,9 @@ export function SyncDrawer({
 
             {/* Folder Structure Guide */}
             <section className="border-t border-[#E5E3DC] pt-6">
-              <h3 className="text-xs font-medium text-[#171614]">目录结构说明</h3>
+              <h3 className="text-xs font-medium text-[#233347]">目录结构说明</h3>
               <p className="mt-1 text-xs leading-relaxed text-[#7A766E]">
-                脱离本工具后，你的本地文件夹依然清晰可读。直接往 <code className="font-mono text-[#171614]">faces/</code>、<code className="font-mono text-[#171614]">skills/</code> 或 <code className="font-mono text-[#171614]">scripts/</code> 复制粘贴新文件，切回窗口或点「从目录读取」即会自动识别（也可直接把图片/文件拖入窗口）。
+                脱离本工具后，你的本地文件夹依然清晰可读。直接往 <code className="font-mono text-[#233347]">faces/</code>、<code className="font-mono text-[#233347]">skills/</code> 或 <code className="font-mono text-[#233347]">scripts/</code> 复制粘贴新文件，切回窗口或点「从目录读取」即会自动识别（也可直接把图片/文件拖入窗口）。
               </p>
               <pre className="mt-2.5 rounded-lg border border-[#E5E3DC] bg-[#F7F6F3] p-3 font-mono text-[11px] leading-relaxed text-[#595650]">
 {`你的资产目录/
@@ -322,7 +322,7 @@ export function SyncDrawer({
 
             {/* Standalone App Window */}
             <section className="border-t border-[#E5E3DC] pt-6">
-              <h3 className="text-xs font-medium text-[#171614]">独立桌面应用窗口</h3>
+              <h3 className="text-xs font-medium text-[#233347]">独立桌面应用窗口</h3>
               <p className="mt-1.5 text-xs leading-relaxed text-[#7A766E]">
                 安装后可从桌面或程序坞直接打开，无浏览器地址栏，并支持离线缓存启动。
               </p>
@@ -333,12 +333,12 @@ export function SyncDrawer({
 
             {/* Sample / Reset */}
             <section className="border-t border-[#E5E3DC] pt-6">
-              <h3 className="text-xs font-medium text-[#171614]">演示与重置</h3>
+              <h3 className="text-xs font-medium text-[#233347]">演示与重置</h3>
               <div className="mt-3 flex items-center gap-2">
                 <button
                   type="button"
                   onClick={onLoadSample}
-                  className="h-9 flex-1 rounded-lg border border-[#E5E3DC] bg-white text-xs font-medium text-[#171614] hover:border-[#9E9A90]"
+                  className="h-9 flex-1 rounded-lg border border-[#E5E3DC] bg-white text-xs font-medium text-[#233347] hover:border-[#9E9A90]"
                 >
                   载入示例资产
                 </button>

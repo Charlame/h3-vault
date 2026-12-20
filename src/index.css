@@ -6,12 +6,13 @@
   --color-canvas: #f7f6f3;
   --color-surface: #ffffff;
   --color-surface-muted: #f0efea;
-  --color-ink: #171614;
+  --color-ink: #233347;
   --color-ink-secondary: #595650;
   --color-muted: #7a766e;
   --color-line: #e5e3dc;
   --color-line-strong: #c9c6bc;
   --color-accent: #244c7e;
+  --color-accent-hover: #1b3b63;
   --color-danger: #b42318;
 }
 

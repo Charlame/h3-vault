@@ -289,13 +289,13 @@ export function ScriptsView({
           <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#7A766E]">
             Scripts & Prompts
           </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-[-0.025em] text-[#171614] sm:text-[34px]">
+          <h1 className="mt-2 text-3xl font-semibold tracking-[-0.025em] text-[#233347] sm:text-[34px]">
             提示词 / 剧本库
           </h1>
           <p className="mt-1.5 text-[13px] text-[#7A766E] tabular-nums">
             共 {scripts.length} 篇 Markdown 文档
             {totalBytes > 0 ? ` · ${formatFileSize(totalBytes)}` : ''} · 存放于{' '}
-            <span className="font-mono text-[#171614]">scripts/</span> 目录，可直接粘贴生成或拖入 .md
+            <span className="font-mono text-[#233347]">scripts/</span> 目录，可直接粘贴生成或拖入 .md
           </p>
         </div>
 
@@ -303,7 +303,7 @@ export function ScriptsView({
           <button
             type="button"
             onClick={() => importInputRef.current?.click()}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E5E3DC] bg-white px-4 text-xs font-medium text-[#595650] whitespace-nowrap transition-colors hover:border-[#C9C6BC] hover:text-[#171614]"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E5E3DC] bg-white px-4 text-xs font-medium text-[#595650] whitespace-nowrap transition-colors hover:border-[#C9C6BC] hover:text-[#244C7E]"
           >
             <Upload className="h-3.5 w-3.5" strokeWidth={1.75} />
             导入 .md
@@ -311,7 +311,7 @@ export function ScriptsView({
           <button
             type="button"
             onClick={() => startCreate(true)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E5E3DC] bg-white px-4 text-xs font-medium text-[#171614] whitespace-nowrap transition-colors hover:border-[#C9C6BC]"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E5E3DC] bg-white px-4 text-xs font-medium text-[#233347] whitespace-nowrap transition-colors hover:border-[#C9C6BC]"
           >
             <ClipboardPaste className="h-3.5 w-3.5" strokeWidth={1.75} />
             粘贴新建
@@ -319,7 +319,7 @@ export function ScriptsView({
           <button
             type="button"
             onClick={() => startCreate(false)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#171614] px-4 text-xs font-medium text-[#F7F6F3] whitespace-nowrap transition-colors hover:bg-[#2C2A26]"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#244C7E]text-white whitespace-nowrap transition-colors hover:bg-[#1B3B63]"
           >
             <Plus className="h-3.5 w-3.5" strokeWidth={2} />
             新建 .md
@@ -334,8 +334,8 @@ export function ScriptsView({
           onClick={() => setOnlyFav(false)}
           className={`whitespace-nowrap pb-0.5 transition-colors ${
             !onlyFav
-              ? 'border-b border-[#171614] font-medium text-[#171614]'
-              : 'text-[#7A766E] hover:text-[#171614]'
+              ? 'border-b border-[#244C7E] font-medium text-[#244C7E]'
+              : 'text-[#7A766E] hover:text-[#244C7E]'
           }`}
         >
           全部（{scripts.length}）
@@ -345,8 +345,8 @@ export function ScriptsView({
           onClick={() => setOnlyFav(true)}
           className={`whitespace-nowrap pb-0.5 transition-colors ${
             onlyFav
-              ? 'border-b border-[#171614] font-medium text-[#171614]'
-              : 'text-[#7A766E] hover:text-[#171614]'
+              ? 'border-b border-[#244C7E] font-medium text-[#244C7E]'
+              : 'text-[#7A766E] hover:text-[#244C7E]'
           }`}
         >
           已收藏（{scripts.filter((s) => s.favorite).length}）
@@ -364,14 +364,14 @@ export function ScriptsView({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="搜索标题、文件名或正文…"
-              className="h-9 w-full rounded-lg border border-[#E5E3DC] bg-white pl-9 pr-8 text-xs text-[#171614] placeholder:text-[#9E9A90] focus:border-[#171614] focus:outline-none"
+              className="h-9 w-full rounded-lg border border-[#E5E3DC] bg-white pl-9 pr-8 text-xs text-[#233347] placeholder:text-[#9E9A90] focus:border-[#244C7E] focus:outline-none"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label="清除搜索"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#9E9A90] hover:text-[#171614]"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#9E9A90] hover:text-[#244C7E]"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -403,11 +403,11 @@ export function ScriptsView({
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="truncate text-[14px] font-medium text-[#171614]">
+                        <span className="truncate text-[14px] font-medium text-[#233347]">
                           {script.title}
                         </span>
                         {script.favorite && (
-                          <Heart className="h-3 w-3 shrink-0 fill-[#171614] text-[#171614]" />
+                          <Heart className="h-3 w-3 shrink-0 fill-[#244C7E] text-[#244C7E]" />
                         )}
                       </div>
                       <div className="mt-1 flex items-center gap-1.5 font-mono text-[11px] text-[#7A766E] tabular-nums">
@@ -430,7 +430,7 @@ export function ScriptsView({
           {editing ? (
             <div className="rounded-xl border border-[#E5E3DC] bg-white p-6">
               <div className="flex items-center justify-between border-b border-[#E5E3DC] pb-4">
-                <h2 className="text-base font-semibold text-[#171614]">
+                <h2 className="text-base font-semibold text-[#233347]">
                   {creatingNew
                     ? focusBodyOnCreate
                       ? '粘贴文本新建 .md 文档'
@@ -446,7 +446,7 @@ export function ScriptsView({
                     setFormError('');
                   }}
                   aria-label="取消编辑"
-                  className="text-[#7A766E] hover:text-[#171614]"
+                  className="text-[#7A766E] hover:text-[#244C7E]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -461,14 +461,14 @@ export function ScriptsView({
                     >
                       文件名（留空自动生成）
                     </label>
-                    <div className="mt-1.5 flex h-10 items-center rounded-lg border border-[#E5E3DC] bg-white px-3 focus-within:border-[#171614]">
+                    <div className="mt-1.5 flex h-10 items-center rounded-lg border border-[#E5E3DC] bg-white px-3 focus-within:border-[#244C7E]">
                       <input
                         id="script-filename"
                         type="text"
                         value={draftFileStem}
                         onChange={(e) => setDraftFileStem(e.target.value)}
                         placeholder="ep01_scene_prompt"
-                        className="min-w-0 flex-1 bg-transparent font-mono text-xs text-[#171614] placeholder:text-[#9E9A90] focus:outline-none"
+                        className="min-w-0 flex-1 bg-transparent font-mono text-xs text-[#233347] placeholder:text-[#9E9A90] focus:outline-none"
                       />
                       <span className="shrink-0 font-mono text-xs text-[#7A766E]">
                         {!creatingNew && selectedFileParts.ext ? selectedFileParts.ext : '.md'}
@@ -489,7 +489,7 @@ export function ScriptsView({
                       value={draftTitle}
                       onChange={(e) => setDraftTitle(e.target.value)}
                       placeholder="例如：第一幕 · 雨夜街拍分镜"
-                      className="mt-1.5 h-10 w-full rounded-lg border border-[#E5E3DC] bg-white px-3 text-sm text-[#171614] placeholder:text-[#9E9A90] focus:border-[#171614] focus:outline-none"
+                      className="mt-1.5 h-10 w-full rounded-lg border border-[#E5E3DC] bg-white px-3 text-sm text-[#233347] placeholder:text-[#9E9A90] focus:border-[#244C7E] focus:outline-none"
                     />
                   </div>
                 </div>
@@ -507,7 +507,7 @@ export function ScriptsView({
                     value={draftNotes}
                     onChange={(e) => setDraftNotes(e.target.value)}
                     placeholder="例如：适用角色、拍摄场景、搭配 Skill 或使用说明…"
-                    className="mt-1.5 h-10 w-full rounded-lg border border-[#E5E3DC] bg-white px-3 text-xs text-[#171614] placeholder:text-[#9E9A90] focus:border-[#171614] focus:outline-none"
+                    className="mt-1.5 h-10 w-full rounded-lg border border-[#E5E3DC] bg-white px-3 text-xs text-[#233347] placeholder:text-[#9E9A90] focus:border-[#244C7E] focus:outline-none"
                   />
                 </div>
 
@@ -530,7 +530,7 @@ export function ScriptsView({
                     value={draftContent}
                     onChange={(e) => setDraftContent(e.target.value)}
                     placeholder="直接粘贴提示词、分镜剧本或 Markdown 文档内容…"
-                    className="mt-1.5 w-full rounded-lg border border-[#E5E3DC] bg-[#F7F6F3] p-4 font-mono text-[13px] leading-[1.7] text-[#171614] placeholder:text-[#9E9A90] focus:border-[#171614] focus:bg-white focus:outline-none"
+                    className="mt-1.5 w-full rounded-lg border border-[#E5E3DC] bg-[#F7F6F3] p-4 font-mono text-[13px] leading-[1.7] text-[#233347] placeholder:text-[#9E9A90] focus:border-[#244C7E] focus:bg-white focus:outline-none"
                   />
                 </div>
 
@@ -539,7 +539,7 @@ export function ScriptsView({
                     type="checkbox"
                     checked={draftFavorite}
                     onChange={(e) => setDraftFavorite(e.target.checked)}
-                    className="h-4 w-4 rounded border-[#D3D0C6] accent-[#171614]"
+                    className="h-4 w-4 rounded border-[#D3D0C6] accent-[#244C7E]"
                   />
                   设为收藏常用
                 </label>
@@ -557,7 +557,7 @@ export function ScriptsView({
                       setFocusBodyOnCreate(false);
                       setFormError('');
                     }}
-                    className="h-9 rounded-lg border border-[#E5E3DC] bg-white px-4 text-xs font-medium text-[#171614] hover:border-[#9E9A90]"
+                    className="h-9 rounded-lg border border-[#E5E3DC] bg-white px-4 text-xs font-medium text-[#233347] hover:border-[#9E9A90]"
                   >
                     取消
                   </button>
@@ -565,7 +565,7 @@ export function ScriptsView({
                     type="button"
                     onClick={() => void handleSave()}
                     disabled={saving}
-                    className="h-9 rounded-lg bg-[#171614] px-5 text-xs font-medium text-white hover:bg-[#2C2A26] disabled:opacity-50"
+                    className="h-9 rounded-lg bg-[#244C7E] px-5 text-xs font-medium text-white hover:bg-[#1B3B63] disabled:opacity-50"
                   >
                     {creatingNew ? '保存为 .md 文档' : '保存修改'}
                   </button>
@@ -576,7 +576,7 @@ export function ScriptsView({
             <div className="rounded-xl border border-[#E5E3DC] bg-white p-6 sm:p-8">
               <div className="flex flex-col gap-4 border-b border-[#E5E3DC] pb-5 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
-                  <h2 className="text-2xl font-semibold tracking-tight text-[#171614]">
+                  <h2 className="text-2xl font-semibold tracking-tight text-[#233347]">
                     {selectedScript.title}
                   </h2>
 
@@ -591,7 +591,7 @@ export function ScriptsView({
                           void submitRenameFile();
                         }}
                       >
-                        <div className="flex min-w-0 items-center rounded-md border border-[#171614] bg-white px-2 py-0.5 font-mono text-[11px] text-[#171614]">
+                        <div className="flex min-w-0 items-center rounded-md border border-[#244C7E] bg-white px-2 py-0.5 font-mono text-[11px] text-[#233347]">
                           <input
                             type="text"
                             value={fileNameDraft}
@@ -605,7 +605,7 @@ export function ScriptsView({
                             aria-label="新文档文件名"
                             autoFocus
                             disabled={savingFileName}
-                            className="h-5 w-40 min-w-[80px] bg-transparent font-mono text-[11px] text-[#171614] focus:outline-none sm:w-52"
+                            className="h-5 w-40 min-w-[80px] bg-transparent font-mono text-[11px] text-[#233347] focus:outline-none sm:w-52"
                           />
                           <span className="shrink-0 text-[#7A766E]">
                             {selectedFileParts.ext || '.md'}
@@ -615,7 +615,7 @@ export function ScriptsView({
                           type="submit"
                           disabled={savingFileName}
                           aria-label="确认重命名文档"
-                          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#171614] text-white transition-colors hover:bg-[#2C2A26] disabled:opacity-50"
+                          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#244C7E] text-white transition-colors hover:bg-[#1B3B63] disabled:opacity-50"
                         >
                           <Check className="h-3 w-3" strokeWidth={2} />
                         </button>
@@ -624,7 +624,7 @@ export function ScriptsView({
                           onClick={cancelRenameFile}
                           disabled={savingFileName}
                           aria-label="取消重命名文档"
-                          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[#E5E3DC] bg-white text-[#7A766E] transition-colors hover:text-[#171614]"
+                          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[#E5E3DC] bg-white text-[#7A766E] transition-colors hover:text-[#244C7E]"
                         >
                           <X className="h-3 w-3" strokeWidth={2} />
                         </button>
@@ -653,7 +653,7 @@ export function ScriptsView({
                           type="button"
                           onClick={startRenameFile}
                           aria-label="重命名文档"
-                          className="ml-0.5 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-[#7A766E] transition-colors hover:bg-[#F0EFEA] hover:text-[#171614]"
+                          className="ml-0.5 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-[#7A766E] transition-colors hover:bg-[#F0EFEA] hover:text-[#244C7E]"
                         >
                           <Pencil className="h-3 w-3" strokeWidth={1.75} />
                           重命名
@@ -686,13 +686,13 @@ export function ScriptsView({
                           aria-label="剧本备注"
                           autoFocus
                           disabled={savingNoteInline}
-                          className="h-7 min-w-0 flex-1 rounded-md border border-[#171614] bg-white px-2.5 text-xs text-[#171614] placeholder:text-[#9E9A90] focus:outline-none"
+                          className="h-7 min-w-0 flex-1 rounded-md border border-[#244C7E] bg-white px-2.5 text-xs text-[#233347] placeholder:text-[#9E9A90] focus:outline-none"
                         />
                         <button
                           type="submit"
                           disabled={savingNoteInline}
                           aria-label="保存备注"
-                          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#171614] text-white transition-colors hover:bg-[#2C2A26] disabled:opacity-50"
+                          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#244C7E] text-white transition-colors hover:bg-[#1B3B63] disabled:opacity-50"
                         >
                           <Check className="h-3.5 w-3.5" strokeWidth={2} />
                         </button>
@@ -701,7 +701,7 @@ export function ScriptsView({
                           onClick={cancelInlineNote}
                           disabled={savingNoteInline}
                           aria-label="取消编辑备注"
-                          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#E5E3DC] bg-white text-[#7A766E] transition-colors hover:text-[#171614]"
+                          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#E5E3DC] bg-white text-[#7A766E] transition-colors hover:text-[#244C7E]"
                         >
                           <X className="h-3.5 w-3.5" strokeWidth={2} />
                         </button>
@@ -711,7 +711,7 @@ export function ScriptsView({
                         type="button"
                         onClick={startInlineNote}
                         title="点击修改备注（不会随「复制全文」复制）"
-                        className="group inline-flex max-w-full items-start gap-1.5 text-left text-[12.5px] leading-relaxed text-[#595650] transition-colors hover:text-[#171614]"
+                        className="group inline-flex max-w-full items-start gap-1.5 text-left text-[12.5px] leading-relaxed text-[#595650] transition-colors hover:text-[#244C7E]"
                       >
                         <span className="shrink-0 text-[#9E9A90]">备注：</span>
                         <span className="break-words">{selectedScript.notes}</span>
@@ -724,7 +724,7 @@ export function ScriptsView({
                       <button
                         type="button"
                         onClick={startInlineNote}
-                        className="inline-flex items-center gap-1 text-[11px] text-[#9E9A90] transition-colors hover:text-[#171614]"
+                        className="inline-flex items-center gap-1 text-[11px] text-[#9E9A90] transition-colors hover:text-[#244C7E]"
                       >
                         <Plus className="h-3 w-3" strokeWidth={1.75} />
                         添加备注
@@ -739,7 +739,7 @@ export function ScriptsView({
                     onClick={() =>
                       onCopyText(selectedScript.content, `已复制「${selectedScript.title}」全文`)
                     }
-                    className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#171614] px-4 text-xs font-medium text-[#F7F6F3] whitespace-nowrap transition-colors hover:bg-[#2C2A26]"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#244C7E]text-white whitespace-nowrap transition-colors hover:bg-[#1B3B63]"
                   >
                     <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
                     复制全文
@@ -749,7 +749,7 @@ export function ScriptsView({
                     onClick={() => onDownloadScript(selectedScript)}
                     aria-label="下载 .md 文件"
                     title="下载 .md 文件"
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E3DC] bg-white text-[#595650] hover:border-[#9E9A90] hover:text-[#171614]"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E3DC] bg-white text-[#595650] hover:border-[#9E9A90] hover:text-[#244C7E]"
                   >
                     <Download className="h-4 w-4" strokeWidth={1.75} />
                   </button>
@@ -757,10 +757,10 @@ export function ScriptsView({
                     type="button"
                     onClick={() => onToggleFavorite(selectedScript.id)}
                     aria-label={selectedScript.favorite ? '取消收藏' : '收藏'}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E3DC] bg-white text-[#595650] hover:border-[#9E9A90] hover:text-[#171614]"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E3DC] bg-white text-[#595650] hover:border-[#9E9A90] hover:text-[#244C7E]"
                   >
                     <Heart
-                      className={`h-4 w-4 ${selectedScript.favorite ? 'fill-[#171614] text-[#171614]' : ''}`}
+                      className={`h-4 w-4 ${selectedScript.favorite ? 'fill-[#244C7E] text-[#244C7E]' : ''}`}
                       strokeWidth={1.75}
                     />
                   </button>
@@ -768,7 +768,7 @@ export function ScriptsView({
                     type="button"
                     onClick={() => startEdit(selectedScript)}
                     aria-label="编辑文档"
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E3DC] bg-white text-[#595650] hover:border-[#9E9A90] hover:text-[#171614]"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E3DC] bg-white text-[#595650] hover:border-[#9E9A90] hover:text-[#244C7E]"
                   >
                     <Pencil className="h-4 w-4" strokeWidth={1.75} />
                   </button>
@@ -784,14 +784,14 @@ export function ScriptsView({
               </div>
 
               <div className="mt-6">
-                <pre className="whitespace-pre-wrap break-words rounded-lg border border-[#E5E3DC] bg-[#F7F6F3] p-5 font-mono text-[13px] leading-[1.75] text-[#171614]">
+                <pre className="whitespace-pre-wrap break-words rounded-lg border border-[#E5E3DC] bg-[#F7F6F3] p-5 font-mono text-[13px] leading-[1.75] text-[#233347]">
                   {selectedScript.content}
                 </pre>
               </div>
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#D3D0C6] bg-white px-6 py-24 text-center">
-              <p className="text-sm font-medium text-[#171614]">
+              <p className="text-sm font-medium text-[#233347]">
                 粘贴一段提示词或导入已有 .md 文档
               </p>
               <p className="mt-1 text-xs text-[#7A766E]">
@@ -801,7 +801,7 @@ export function ScriptsView({
                 <button
                   type="button"
                   onClick={() => startCreate(true)}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#171614] px-4 text-xs font-medium text-white hover:bg-[#2C2A26]"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#244C7E] px-4 text-xs font-medium text-white hover:bg-[#1B3B63]"
                 >
                   <ClipboardPaste className="h-3.5 w-3.5" strokeWidth={1.75} />
                   粘贴新建 .md
@@ -809,7 +809,7 @@ export function ScriptsView({
                 <button
                   type="button"
                   onClick={() => importInputRef.current?.click()}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E5E3DC] bg-white px-4 text-xs font-medium text-[#171614] hover:border-[#9E9A90]"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E5E3DC] bg-white px-4 text-xs font-medium text-[#233347] hover:border-[#9E9A90]"
                 >
                   <Upload className="h-3.5 w-3.5" strokeWidth={1.75} />
                   导入本地 .md
