@@ -31,9 +31,13 @@ export interface GenerationParams {
   modelVersion: string;
 }
 
+export type AssetCategory = 'character' | 'scene' | 'other';
+
 export interface FaceAsset {
   id: string;
   name: string;
+  /** Visual asset category: character (角色), scene (场景), other (其他). Defaults to 'character'. */
+  category?: AssetCategory;
   model: FaceModelTag;
   tags: string[];
   notes: string;

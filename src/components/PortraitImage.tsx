@@ -31,12 +31,12 @@ export function PortraitImage({
   if (!src || failed) {
     return (
       <div
-        className={`flex flex-col items-center justify-center bg-[#F1F1F3] px-4 text-center text-[#71717A] ${className}`}
+        className={`flex flex-col items-center justify-center bg-[#ECEAE3] px-4 text-center text-[#7A766E] ${className}`}
         role="img"
         aria-label={alt}
       >
-        <ImageOff className="mb-2 h-5 w-5 text-[#A1A1AA]" strokeWidth={1.5} />
-        <span className="max-w-full truncate text-xs font-medium text-[#52525B]">
+        <ImageOff className="mb-2 h-5 w-5 text-[#9E9A90]" strokeWidth={1.5} />
+        <span className="max-w-full truncate text-xs font-medium text-[#595650]">
           {fallbackTitle || alt}
         </span>
       </div>
@@ -44,7 +44,7 @@ export function PortraitImage({
   }
 
   return (
-    <div className={`overflow-hidden bg-[#F1F1F3] ${className}`}>
+    <div className={`overflow-hidden bg-[#ECEAE3] ${className}`}>
       <img
         src={src}
         alt={alt}

@@ -23,6 +23,7 @@ export function createSeedVault(): VaultManifest {
       {
         id: 'face-lin',
         name: '林栖 · Lin',
+        category: 'character',
         model: 'H3 Image',
         tags: ['清冷', '东亚', '写实', '中画幅'],
         notes: '北窗柔光下五官比例极稳，带轻微雀斑与真实绒毛感，适合做近景特写与角色锚点图。已收录正脸与 3/4 侧颜两张参考。',
@@ -66,6 +67,7 @@ export function createSeedVault(): VaultManifest {
       {
         id: 'face-chen',
         name: '周砚 · Chen',
+        category: 'character',
         model: 'H3',
         tags: ['骨相', '男模', '纪实', '侧光'],
         notes: '骨相硬朗，下颌线清晰，白 T + 暖灰灰泥墙背景在视频生成里面部漂移率较低。',
@@ -100,6 +102,7 @@ export function createSeedVault(): VaultManifest {
       {
         id: 'face-mira',
         name: '米拉 · Mira',
+        category: 'character',
         model: 'H3 Image',
         tags: ['暖调', '光影', '胶片', '欧美'],
         notes: '午后窗格光打在颧骨上的层次很高级，眼神光干净，搭配「暖阳窗影」Skill 几乎稳出大片。',
@@ -134,6 +137,7 @@ export function createSeedVault(): VaultManifest {
       {
         id: 'face-sora',
         name: '素拉 · Sora',
+        category: 'character',
         model: 'H3 Image',
         tags: ['短发', '画廊', '极简', '冷灰'],
         notes: '齐肩黑直发轮廓利落，表情克制，适合做时装型录、美妆素颜感与极简产品配角。',
@@ -164,6 +168,76 @@ export function createSeedVault(): VaultManifest {
         },
         createdAt: '2026-12-14T10:30:00.000Z',
         updatedAt: '2026-12-14T12:00:00.000Z',
+      },
+      {
+        id: 'scene-atelier',
+        name: '北窗画室 · Atelier',
+        category: 'scene',
+        model: 'H3 Image',
+        tags: ['室内', '自然光', '极简', '建筑'],
+        notes: '挑高北窗搭配浅米色灰泥墙面与洞石地面，适合作为角色定妆与时装镜头的统一环境底图。',
+        favorite: true,
+        images: [
+          {
+            id: 'img-scene-atelier-1',
+            fileName: 'atelier_north_window.jpg',
+            label: '画室全景',
+            isCover: true,
+            staticUrl: assetUrl('scene_atelier_interior_1797766389510.jpg'),
+            source: 'static',
+            addedAt: '2026-12-16T15:00:00.000Z',
+          },
+        ],
+        params: {
+          prompt:
+            'minimalist architectural interior of a quiet art gallery atelier, tall north-facing steel window casting soft diffused daylight across pale warm plaster walls and honed travertine floor, sculptural linen armchair and ceramic vessel in the corner, serene muted cream and stone palette, medium format film photography, zero people',
+          negativePrompt:
+            'cluttered, bright neon, harsh shadows, oversaturated, cgi gloss, text, watermark, people',
+          seed: '309551284',
+          cfg: 4.5,
+          steps: 28,
+          width: 1024,
+          height: 1365,
+          sampler: 'euler_ancestral',
+          modelVersion: 'Minimax H3 Image v1.0',
+        },
+        createdAt: '2026-12-16T15:00:00.000Z',
+        updatedAt: '2026-12-18T10:00:00.000Z',
+      },
+      {
+        id: 'other-pose-turn',
+        name: '侧身转身 · Pose Ref',
+        category: 'other',
+        model: 'H3',
+        tags: ['姿势', '动态', '光影', '肢体'],
+        notes: '清晰的肩颈与四肢舒展动态，炭灰针织服折痕明确，适合做视频动作引导与构图姿态参考。',
+        favorite: false,
+        images: [
+          {
+            id: 'img-other-pose-1',
+            fileName: 'pose_mid_turn.jpg',
+            label: '转身姿态',
+            isCover: true,
+            staticUrl: assetUrl('other_editorial_pose_1797766388060.jpg'),
+            source: 'static',
+            addedAt: '2026-12-15T11:20:00.000Z',
+          },
+        ],
+        params: {
+          prompt:
+            'minimalist studio pose reference photograph, full-body dancer in charcoal knitwear mid-turn against smooth pale stone wall, soft directional side daylight highlighting clear limb proportions and fabric drape, muted alabaster and slate palette, analog medium format film',
+          negativePrompt:
+            'blurry limbs, extra arms, distorted hands, harsh flash, cluttered background, watermark',
+          seed: '842907611',
+          cfg: 4.2,
+          steps: 26,
+          width: 1024,
+          height: 1365,
+          sampler: 'dpmpp_2m_sde',
+          modelVersion: 'Minimax H3 Base',
+        },
+        createdAt: '2026-12-15T11:20:00.000Z',
+        updatedAt: '2026-12-17T09:40:00.000Z',
       },
     ],
     skills: [

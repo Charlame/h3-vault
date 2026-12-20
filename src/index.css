@@ -3,12 +3,16 @@
 @theme {
   --font-sans: "Plus Jakarta Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --color-canvas: #fafafa;
+  --color-canvas: #f7f6f3;
   --color-surface: #ffffff;
-  --color-ink: #18181b;
-  --color-muted: #71717a;
-  --color-line: #e4e4e7;
-  --color-accent: #2563eb;
+  --color-surface-muted: #f0efea;
+  --color-ink: #171614;
+  --color-ink-secondary: #595650;
+  --color-muted: #7a766e;
+  --color-line: #e5e3dc;
+  --color-line-strong: #c9c6bc;
+  --color-accent: #244c7e;
+  --color-danger: #b42318;
 }
 
 @layer base {
@@ -18,6 +22,12 @@
     color: var(--color-ink);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
   }
 
   button,
@@ -38,7 +48,17 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Refined thin scrollbar for light gallery aesthetic */
+/* Editorial hairline balance */
+.text-balance {
+  text-wrap: balance;
+}
+
+/* Refined gallery transition timing */
+.gallery-ease {
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Subtle paper grain scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -49,14 +69,14 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #d4d4d8;
+  background: #d2cfc6;
   border-radius: 9999px;
   border: 2px solid transparent;
   background-clip: content-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #a1a1aa;
+  background: #a8a499;
   border: 2px solid transparent;
   background-clip: content-box;
 }

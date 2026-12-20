@@ -1,13 +1,14 @@
 import { ArrowRight, Copy, FolderOpen, HardDrive, Link2, RefreshCw } from 'lucide-react';
 import type {
   ActiveTab,
+  AssetCategory,
   FaceAsset,
   FaceImage,
   PairingAsset,
   SkillAsset,
   SyncState,
 } from '../types/vault';
-import { formatCombinedPrompt } from '../lib/storage';
+import { formatCombinedPrompt, getAssetCategory } from '../lib/storage';
 import { FaceCard } from './FaceCard';
 import { PortraitImage } from './PortraitImage';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -22,6 +23,7 @@ interface OverviewViewProps {
   getImageUrl: (img: FaceImage | undefined) => string | undefined;
   getImageSize?: (img: FaceImage | undefined) => number | undefined;
   onNavigate: (tab: ActiveTab) => void;
+  onNavigateCategory: (category: AssetCategory) => void;
   onOpenFace: (face: FaceAsset) => void;
   onOpenSkill: (skillId: string) => void;
   onToggleFaceFavorite: (faceId: string) => void;
@@ -29,7 +31,7 @@ interface OverviewViewProps {
   onOpenSyncDrawer: () => void;
   onConnectDirectory: () => void;
   onRefreshDirectory: () => void;
-  onOpenCreateFace: () => void;
+  onOpenCreateFace: (defaultCategory?: AssetCategory) => void;
 }
 
 export function OverviewView({
@@ -42,6 +44,7 @@ export function OverviewView({
   getImageUrl,
   getImageSize,
   onNavigate,
+  onNavigateCategory,
   onOpenFace,
   onOpenSkill,
   onToggleFaceFavorite,
@@ -51,7 +54,10 @@ export function OverviewView({
   onRefreshDirectory,
   onOpenCreateFace,
 }: OverviewViewProps) {
-  const totalImages = faces.reduce((acc, f) => acc + f.images.length, 0);
+  const charCount = faces.filter((f) => getAssetCategory(f) === 'character').length;
+  const sceneCount = faces.filter((f) => getAssetCategory(f) === 'scene').length;
+  const otherCount = faces.filter((f) => getAssetCategory(f) === 'other').length;
+
   const featuredFaces = [...faces]
     .sort((a, b) => Number(b.favorite) - Number(a.favorite) || b.updatedAt.localeCompare(a.updatedAt))
     .slice(0, 4);
@@ -66,22 +72,22 @@ export function OverviewView({
     syncState.mode === 'directory' && syncState.directoryName
       ? `直连目录：${syncState.directoryName}`
       : isSample
-        ? '当前为示例画廊，可连接你的本地文件夹开始管理真实资产'
-        : '浏览器本地存储模式（支持导出完整备份包）';
+        ? '示例画廊 · 连接本地文件夹即可实时管理'
+        : '浏览器本地存储（支持导出 ZIP 备份）';
 
   return (
-    <div className="mx-auto max-w-[1360px] px-5 pb-20 pt-8 sm:px-8 sm:pt-10">
-      {/* Intro & Local Folder Bar */}
-      <section className="flex flex-col gap-6 border-b border-[#E4E4E7] pb-8 lg:flex-row lg:items-end lg:justify-between">
+    <div className="mx-auto max-w-[1360px] px-5 pb-24 pt-10 sm:px-8 sm:pt-14">
+      {/* Editorial Hero Header */}
+      <section className="flex flex-col gap-7 border-b border-[#E5E3DC] pb-10 lg:flex-row lg:items-end lg:justify-between">
         <div className="max-w-2xl">
-          <p className="text-xs font-medium tracking-wide text-[#71717A]">
+          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#7A766E]">
             Minimax H3 · H3 Image
           </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#18181B] sm:text-[38px] sm:leading-[1.15]">
-            个人脸库与 Skills 资产画廊
+          <h1 className="mt-3 text-balance text-4xl font-semibold tracking-[-0.03em] text-[#171614] sm:text-[46px] sm:leading-[1.08]">
+            本地ai资产库
           </h1>
-          <p className="mt-3 text-[15px] leading-relaxed text-[#52525B]">
-            把抽卡得到的角色脸型、多角度参考、关键生成参数和常用 Skill 集中陈列在一个清爽画廊里，随时翻阅、配对、一键复制。
+          <p className="mt-4 max-w-xl text-[15px] leading-[1.7] text-[#595650]">
+            集中陈列你的角色、场景与姿势参考图，搭配可复用的 Skill 模板与剧本文档，随时查阅、归组与一键复制。
           </p>
         </div>
 
@@ -91,7 +97,7 @@ export function OverviewView({
               type="button"
               onClick={onRefreshDirectory}
               disabled={syncState.busy}
-              className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-4 text-xs font-medium text-[#18181B] whitespace-nowrap transition-colors hover:border-[#A1A1AA] disabled:opacity-50"
+              className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E3DC] bg-white px-4 text-xs font-medium text-[#171614] whitespace-nowrap transition-colors hover:border-[#C9C6BC] disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${syncState.busy ? 'animate-spin' : ''}`} />
               刷新目录
@@ -101,7 +107,7 @@ export function OverviewView({
               type="button"
               onClick={onConnectDirectory}
               disabled={syncState.busy}
-              className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-4 text-xs font-medium text-[#18181B] whitespace-nowrap transition-colors hover:border-[#A1A1AA] disabled:opacity-50"
+              className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E3DC] bg-white px-4 text-xs font-medium text-[#171614] whitespace-nowrap transition-colors hover:border-[#C9C6BC] disabled:opacity-50"
             >
               <FolderOpen className="h-3.5 w-3.5" strokeWidth={1.75} />
               连接本地文件夹
@@ -110,7 +116,7 @@ export function OverviewView({
           <button
             type="button"
             onClick={onOpenSyncDrawer}
-            className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-4 text-xs font-medium text-[#52525B] whitespace-nowrap transition-colors hover:border-[#A1A1AA] hover:text-[#18181B]"
+            className="inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E3DC] bg-white px-4 text-xs font-medium text-[#595650] whitespace-nowrap transition-colors hover:border-[#C9C6BC] hover:text-[#171614]"
           >
             <HardDrive className="h-3.5 w-3.5" strokeWidth={1.75} />
             目录与备份
@@ -119,107 +125,124 @@ export function OverviewView({
         </div>
       </section>
 
-      {/* Quiet Sync Line + Full-Width Tabular Stat Strip */}
-      <section className="flex flex-col gap-6 border-b border-[#E4E4E7] py-6 md:flex-row md:items-center md:justify-between">
-        <div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-5">
-          <div>
-            <div className="text-2xl font-semibold tracking-tight text-[#18181B] tabular-nums">
-              {faces.length}
+      {/* Open Hairline-Divided Stat Index */}
+      <section className="flex flex-col gap-6 border-b border-[#E5E3DC] py-7 lg:flex-row lg:items-center lg:justify-between">
+        <div className="grid grid-cols-3 gap-x-8 gap-y-5 sm:grid-cols-5 sm:gap-x-10">
+          <button
+            type="button"
+            onClick={() => onNavigateCategory('character')}
+            className="group text-left"
+          >
+            <div className="text-[28px] font-medium leading-none tracking-[-0.03em] text-[#171614] tabular-nums transition-colors group-hover:text-[#244C7E]">
+              {charCount}
             </div>
-            <div className="mt-0.5 text-xs text-[#71717A]">脸型资产</div>
-          </div>
-          <div>
-            <div className="text-2xl font-semibold tracking-tight text-[#18181B] tabular-nums">
-              {totalImages}
+            <div className="mt-2 text-xs text-[#7A766E]">角色</div>
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateCategory('scene')}
+            className="group text-left"
+          >
+            <div className="text-[28px] font-medium leading-none tracking-[-0.03em] text-[#171614] tabular-nums transition-colors group-hover:text-[#244C7E]">
+              {sceneCount}
             </div>
-            <div className="mt-0.5 text-xs text-[#71717A]">参考图片</div>
-          </div>
-          <div>
-            <div className="text-2xl font-semibold tracking-tight text-[#18181B] tabular-nums">
+            <div className="mt-2 text-xs text-[#7A766E]">场景</div>
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateCategory('other')}
+            className="group text-left"
+          >
+            <div className="text-[28px] font-medium leading-none tracking-[-0.03em] text-[#171614] tabular-nums transition-colors group-hover:text-[#244C7E]">
+              {otherCount}
+            </div>
+            <div className="mt-2 text-xs text-[#7A766E]">其他</div>
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('skills')}
+            className="group text-left"
+          >
+            <div className="text-[28px] font-medium leading-none tracking-[-0.03em] text-[#171614] tabular-nums transition-colors group-hover:text-[#244C7E]">
               {skills.length}
             </div>
-            <div className="mt-0.5 text-xs text-[#71717A]">Skills 模板</div>
-          </div>
+            <div className="mt-2 text-xs text-[#7A766E]">Skills</div>
+          </button>
           <button
             type="button"
             onClick={() => onNavigate('scripts')}
-            className="text-left transition-opacity hover:opacity-75"
+            className="group text-left"
           >
-            <div className="text-2xl font-semibold tracking-tight text-[#18181B] tabular-nums">
+            <div className="text-[28px] font-medium leading-none tracking-[-0.03em] text-[#171614] tabular-nums transition-colors group-hover:text-[#244C7E]">
               {scriptCount}
             </div>
-            <div className="mt-0.5 text-xs text-[#71717A]">剧本文档</div>
+            <div className="mt-2 text-xs text-[#7A766E]">剧本</div>
           </button>
-          <div>
-            <div className="text-2xl font-semibold tracking-tight text-[#18181B] tabular-nums">
-              {pairings.length}
-            </div>
-            <div className="mt-0.5 text-xs text-[#71717A]">收藏组合</div>
-          </div>
         </div>
 
         <button
           type="button"
           onClick={onOpenSyncDrawer}
-          className="text-left text-xs text-[#71717A] transition-colors hover:text-[#18181B] md:text-right"
+          className="text-left text-xs text-[#7A766E] transition-colors hover:text-[#171614] lg:text-right"
         >
           <span>{storageLabel}</span>
           {syncState.permissionNeeded && (
-            <span className="ml-2 font-medium text-[#2563EB]">· 需重新授权</span>
+            <span className="ml-2 font-medium text-[#244C7E]">· 需重新授权</span>
           )}
         </button>
       </section>
 
-      {/* Featured Portraits Gallery */}
-      <section className="pt-12">
-        <div className="mb-6 flex items-baseline justify-between gap-4">
+      {/* Featured Reference Gallery */}
+      <section className="pt-14">
+        <div className="mb-7 flex items-baseline justify-between gap-4">
           <div>
-            <h2 className="text-xl font-semibold tracking-tight text-[#18181B]">
-              精选脸库
+            <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-[#171614]">
+              精选参考
             </h2>
-            <p className="mt-1 text-xs text-[#71717A]">
-              点击人像可查看多角度参考图、完整 Prompt 与参数
+            <p className="mt-1 text-xs text-[#7A766E]">
+              点击任意卡片查看多图参考、完整 Prompt、文件名与实际大小
             </p>
           </div>
           <button
             type="button"
             onClick={() => onNavigate('faces')}
-            className="inline-flex items-center gap-1 text-xs font-medium text-[#52525B] whitespace-nowrap transition-colors hover:text-[#18181B]"
+            className="inline-flex items-center gap-1 text-xs font-medium text-[#595650] whitespace-nowrap transition-colors hover:text-[#171614]"
           >
-            查看全部脸库
+            浏览全部参考
             <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
           </button>
         </div>
 
         {featuredFaces.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#D4D4D8] bg-white px-6 py-16 text-center">
-            <p className="text-sm font-medium text-[#18181B]">当前还没有脸型资产</p>
-            <p className="mt-1 text-xs text-[#71717A]">
-              上传你的抽卡人像，或连接包含图片与 skills 的本地文件夹
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#D3D0C6] bg-white/70 px-6 py-20 text-center">
+            <p className="text-sm font-medium text-[#171614]">当前还没有参考图资产</p>
+            <p className="mt-1.5 text-xs text-[#7A766E]">
+              上传你的角色、场景或其他参考图，或连接本地文件夹开始管理
             </p>
-            <div className="mt-5 flex items-center gap-2.5">
+            <div className="mt-6 flex items-center gap-2.5">
               <button
                 type="button"
-                onClick={onOpenCreateFace}
-                className="h-9 rounded-lg bg-[#18181B] px-4 text-xs font-medium text-white transition-colors hover:bg-[#27272A]"
+                onClick={() => onOpenCreateFace('character')}
+                className="h-9 rounded-full bg-[#171614] px-5 text-xs font-medium text-[#F7F6F3] transition-colors hover:bg-[#2C2A26]"
               >
-                添加第一张脸
+                添加第一张参考图
               </button>
               <button
                 type="button"
                 onClick={onConnectDirectory}
-                className="h-9 rounded-lg border border-[#E4E4E7] bg-white px-4 text-xs font-medium text-[#18181B] transition-colors hover:border-[#A1A1AA]"
+                className="h-9 rounded-full border border-[#E5E3DC] bg-white px-5 text-xs font-medium text-[#171614] transition-colors hover:border-[#C9C6BC]"
               >
                 连接本地文件夹
               </button>
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-x-7 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
             {featuredFaces.map((face) => (
               <FaceCard
                 key={face.id}
                 face={face}
+                showCategory
                 getImageUrl={getImageUrl}
                 getImageSize={getImageSize}
                 onOpen={onOpenFace}
@@ -233,17 +256,17 @@ export function OverviewView({
       </section>
 
       {/* Split Lower Row: Quick Pairings + Recent Skills */}
-      <section className="mt-14 grid grid-cols-1 gap-12 border-t border-[#E4E4E7] pt-12 lg:grid-cols-12">
+      <section className="mt-16 grid grid-cols-1 gap-14 border-t border-[#E5E3DC] pt-14 lg:grid-cols-12">
         {/* Pairings */}
         <div className="lg:col-span-7">
-          <div className="mb-5 flex items-baseline justify-between gap-4">
-            <h2 className="text-xl font-semibold tracking-tight text-[#18181B]">
-              常用脸 × Skill 组合
+          <div className="mb-6 flex items-baseline justify-between gap-4">
+            <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#171614]">
+              常用角色 × Skill 组合
             </h2>
             <button
               type="button"
               onClick={() => onNavigate('pairings')}
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#52525B] whitespace-nowrap transition-colors hover:text-[#18181B]"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#595650] whitespace-nowrap transition-colors hover:text-[#171614]"
             >
               管理组合
               <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -251,11 +274,11 @@ export function OverviewView({
           </div>
 
           {topPairings.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[#D4D4D8] bg-white px-6 py-10 text-center text-xs text-[#71717A]">
-              暂无收藏组合。可以在「组合」页或脸部详情中绑定常用 Skill。
+            <div className="rounded-2xl border border-dashed border-[#D3D0C6] bg-white/70 px-6 py-12 text-center text-xs text-[#7A766E]">
+              暂无收藏组合。可以在「组合」页或参考图详情中绑定常用 Skill。
             </div>
           ) : (
-            <div className="divide-y divide-[#E4E4E7] border-y border-[#E4E4E7]">
+            <div className="divide-y divide-[#E5E3DC] border-y border-[#E5E3DC]">
               {topPairings.map((pair) => {
                 const face = faces.find((f) => f.id === pair.faceId);
                 const linkedSkills = pair.skillIds
@@ -263,6 +286,8 @@ export function OverviewView({
                   .filter((s): s is SkillAsset => Boolean(s));
                 if (!face) return null;
                 const cover = face.images.find((i) => i.isCover) || face.images[0];
+                const objectPos =
+                  getAssetCategory(face) === 'character' ? 'object-top' : 'object-center';
                 return (
                   <div
                     key={pair.id}
@@ -277,15 +302,18 @@ export function OverviewView({
                         src={getImageUrl(cover)}
                         alt={face.name}
                         fallbackTitle={face.name}
-                        className="h-16 w-12 shrink-0 rounded-lg border border-[#E4E4E7]"
+                        className="h-16 w-12 shrink-0 rounded-lg border border-[#E5E3DC]"
+                        imgClassName={`h-full w-full object-cover ${objectPos}`}
                       />
                       <div className="min-w-0">
-                        <div className="truncate text-[15px] font-medium text-[#18181B]">
+                        <div className="truncate text-[14.5px] font-medium text-[#171614]">
                           {pair.name}
                         </div>
-                        <div className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-[#71717A]">
+                        <div className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-[#7A766E]">
                           <span>{face.name}</span>
-                          <span aria-hidden="true">·</span>
+                          <span aria-hidden="true" className="text-[#C9C6BC]">
+                            ·
+                          </span>
                           <span className="truncate">
                             {linkedSkills.map((s) => s.name).join(' + ') || '未关联 Skill'}
                           </span>
@@ -301,9 +329,9 @@ export function OverviewView({
                           `已复制「${pair.name}」完整配方`
                         )
                       }
-                      className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-3.5 text-xs font-medium text-[#18181B] whitespace-nowrap transition-colors hover:border-[#A1A1AA]"
+                      className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#E5E3DC] bg-white px-3.5 text-xs font-medium text-[#171614] whitespace-nowrap transition-colors hover:border-[#C9C6BC]"
                     >
-                      <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      <Copy className="h-3 w-3" strokeWidth={1.75} />
                       复制完整配方
                     </button>
                   </div>
@@ -315,14 +343,14 @@ export function OverviewView({
 
         {/* Recent Skills */}
         <div className="lg:col-span-5">
-          <div className="mb-5 flex items-baseline justify-between gap-4">
-            <h2 className="text-xl font-semibold tracking-tight text-[#18181B]">
+          <div className="mb-6 flex items-baseline justify-between gap-4">
+            <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#171614]">
               常用 Skills
             </h2>
             <button
               type="button"
               onClick={() => onNavigate('skills')}
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#52525B] whitespace-nowrap transition-colors hover:text-[#18181B]"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#595650] whitespace-nowrap transition-colors hover:text-[#171614]"
             >
               全部 Skills
               <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -330,11 +358,11 @@ export function OverviewView({
           </div>
 
           {recentSkills.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[#D4D4D8] bg-white px-6 py-10 text-center text-xs text-[#71717A]">
+            <div className="rounded-2xl border border-dashed border-[#D3D0C6] bg-white/70 px-6 py-12 text-center text-xs text-[#7A766E]">
               暂无 Skills。点击右上角「新建资产」开始沉淀你的提示词模板。
             </div>
           ) : (
-            <div className="divide-y divide-[#E4E4E7] border-y border-[#E4E4E7]">
+            <div className="divide-y divide-[#E5E3DC] border-y border-[#E5E3DC]">
               {recentSkills.map((skill) => (
                 <div
                   key={skill.id}
@@ -345,12 +373,14 @@ export function OverviewView({
                     onClick={() => onOpenSkill(skill.id)}
                     className="min-w-0 flex-1 text-left"
                   >
-                    <div className="truncate text-[14px] font-medium text-[#18181B] transition-colors hover:text-[#2563EB]">
+                    <div className="truncate text-[14px] font-medium text-[#171614] transition-colors hover:text-[#244C7E]">
                       {skill.name}
                     </div>
-                    <div className="mt-0.5 flex items-center gap-1.5 text-xs text-[#71717A]">
+                    <div className="mt-0.5 flex items-center gap-1.5 text-xs text-[#7A766E]">
                       <span>{skill.category}</span>
-                      <span aria-hidden="true">·</span>
+                      <span aria-hidden="true" className="text-[#C9C6BC]">
+                        ·
+                      </span>
                       <span>{skill.model}</span>
                     </div>
                   </button>
@@ -359,14 +389,14 @@ export function OverviewView({
                       type="button"
                       onClick={() => onOpenSkill(skill.id)}
                       aria-label={`编辑 ${skill.name}`}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#71717A] transition-colors hover:bg-[#F4F4F5] hover:text-[#18181B]"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#7A766E] transition-colors hover:bg-[#ECEAE3] hover:text-[#171614]"
                     >
                       <Link2 className="h-3.5 w-3.5" strokeWidth={1.75} />
                     </button>
                     <button
                       type="button"
                       onClick={() => onCopyText(skill.content, `已复制 Skill「${skill.name}」`)}
-                      className="inline-flex h-8 items-center gap-1 rounded-md border border-[#E4E4E7] bg-white px-2.5 text-xs font-medium text-[#18181B] whitespace-nowrap transition-colors hover:border-[#A1A1AA]"
+                      className="inline-flex h-8 items-center gap-1 rounded-full border border-[#E5E3DC] bg-white px-3 text-xs font-medium text-[#171614] whitespace-nowrap transition-colors hover:border-[#C9C6BC]"
                     >
                       <Copy className="h-3 w-3" strokeWidth={1.75} />
                       复制

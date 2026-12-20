@@ -1,6 +1,11 @@
 import { Check, Copy, Heart } from 'lucide-react';
 import type { FaceAsset, FaceImage } from '../types/vault';
-import { formatFileSize, prepareImageDragOut } from '../lib/storage';
+import {
+  ASSET_CATEGORY_LABELS,
+  formatFileSize,
+  getAssetCategory,
+  prepareImageDragOut,
+} from '../lib/storage';
 import { PortraitImage } from './PortraitImage';
 
 export type FaceGridDensity = 'small' | 'medium' | 'large';
@@ -10,6 +15,7 @@ interface FaceCardProps {
   getImageUrl: (img: FaceImage | undefined) => string | undefined;
   getImageSize?: (img: FaceImage | undefined) => number | undefined;
   density?: FaceGridDensity;
+  showCategory?: boolean;
   selectable?: boolean;
   selected?: boolean;
   onToggleSelect?: (faceId: string) => void;
@@ -24,6 +30,7 @@ export function FaceCard({
   getImageUrl,
   getImageSize,
   density = 'medium',
+  showCategory = false,
   selectable = false,
   selected = false,
   onToggleSelect,
@@ -37,16 +44,22 @@ export function FaceCard({
   const coverSize = getImageSize ? getImageSize(cover) : cover?.sizeBytes;
   const formattedSize = formatFileSize(coverSize);
   const isFolderStack = face.images.length > 1;
+  const category = getAssetCategory(face);
+  const objectPosition = category === 'character' ? 'object-top' : 'object-center';
 
-  const metaParts: string[] = [face.model];
-  if (density !== 'small' && face.params.seed) {
-    metaParts.push(`Seed ${face.params.seed.slice(0, 8)}`);
+  const metaParts: string[] = [];
+  if (showCategory) {
+    metaParts.push(ASSET_CATEGORY_LABELS[category]);
   }
+  metaParts.push(face.model);
   if (isFolderStack) {
     metaParts.push(`${face.images.length} 张`);
   }
   if (formattedSize) {
     metaParts.push(formattedSize);
+  }
+  if (density === 'large' && face.params.seed) {
+    metaParts.push(`Seed ${face.params.seed.slice(0, 8)}`);
   }
 
   const handlePrimaryClick = () => {
@@ -60,19 +73,25 @@ export function FaceCard({
   return (
     <article className="group flex flex-col">
       <div className="relative">
-        {/* Subtle stacked card edge indicating multi-image character folder */}
+        {/* Refined stacked paper edge indicating a multi-image reference folder */}
         {isFolderStack && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-1.5 inset-x-2 bottom-2 rounded-xl border border-[#D4D4D8] bg-[#F4F4F5] transition-transform duration-200 group-hover:-translate-y-0.5"
-          />
+          <>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-2 inset-x-3 bottom-3 rounded-[10px] border border-[#DFDDD4] bg-[#EFEEE9] transition-transform duration-200 gallery-ease group-hover:-translate-y-0.5"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-1 inset-x-1.5 bottom-1.5 rounded-[10px] border border-[#E5E3DC] bg-[#F5F4F0] transition-transform duration-200 gallery-ease group-hover:-translate-y-0.5"
+            />
+          </>
         )}
 
         <div
-          className={`relative overflow-hidden rounded-xl border bg-[#FFFFFF] transition-colors duration-150 ${
+          className={`relative overflow-hidden rounded-[10px] border bg-[#FFFFFF] transition-colors duration-200 ${
             selected
-              ? 'border-[#18181B] ring-2 ring-[#18181B]'
-              : 'border-[#E4E4E7] group-hover:border-[#A1A1AA]'
+              ? 'border-[#171614] ring-2 ring-[#171614] ring-offset-2 ring-offset-[#F7F6F3]'
+              : 'border-[#E5E3DC] group-hover:border-[#C9C6BC]'
           }`}
         >
           <button
@@ -86,8 +105,8 @@ export function FaceCard({
               src={imgUrl}
               alt={face.name}
               fallbackTitle={face.name}
-              className="aspect-[3/4] w-full"
-              imgClassName="h-full w-full object-cover object-top transition-transform duration-300 ease-out group-hover:scale-[1.025]"
+              className="aspect-[3/4] w-full bg-[#EFEEE9]"
+              imgClassName={`h-full w-full object-cover ${objectPosition} transition-transform duration-500 gallery-ease group-hover:scale-[1.03]`}
               draggable={!selectable && Boolean(imgUrl)}
               onDragStart={(e) => {
                 if (selectable || !cover) return;
@@ -105,16 +124,16 @@ export function FaceCard({
               aria-label={selected ? `取消选择 ${face.name}` : `选择 ${face.name}`}
               className={`absolute right-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-full border transition-colors ${
                 selected
-                  ? 'border-[#18181B] bg-[#18181B] text-white'
-                  : 'border-[#D4D4D8] bg-white/95 text-transparent hover:border-[#18181B]'
+                  ? 'border-[#171614] bg-[#171614] text-[#F7F6F3]'
+                  : 'border-[#C9C6BC] bg-white/95 text-transparent hover:border-[#171614]'
               }`}
             >
               <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
             </button>
           ) : (
             <>
-              {/* Subtle hover quick actions with measured scrim */}
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between bg-gradient-to-t from-black/65 via-black/25 to-transparent p-3 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100">
+              {/* Minimal hover quick actions */}
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between bg-gradient-to-t from-[#171614]/65 via-[#171614]/20 to-transparent p-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
                 <div className="pointer-events-auto flex items-center gap-1.5">
                   {face.params.prompt.trim() && (
                     <button
@@ -123,7 +142,7 @@ export function FaceCard({
                         e.stopPropagation();
                         onCopyPrompt(face);
                       }}
-                      className="inline-flex h-8 items-center gap-1 rounded-md bg-white/95 px-2.5 text-[11px] font-medium text-[#18181B] whitespace-nowrap transition-colors hover:bg-white"
+                      className="inline-flex h-7 items-center gap-1 rounded-full bg-white/95 px-2.5 text-[11px] font-medium text-[#171614] whitespace-nowrap transition-colors hover:bg-white"
                     >
                       <Copy className="h-3 w-3" strokeWidth={1.75} />
                       Prompt
@@ -136,7 +155,7 @@ export function FaceCard({
                         e.stopPropagation();
                         onCopySeed(face);
                       }}
-                      className="inline-flex h-8 items-center rounded-md bg-white/90 px-2.5 font-mono text-[11px] text-[#18181B] tabular-nums whitespace-nowrap transition-colors hover:bg-white"
+                      className="inline-flex h-7 items-center rounded-full bg-white/90 px-2.5 font-mono text-[10.5px] text-[#171614] tabular-nums whitespace-nowrap transition-colors hover:bg-white"
                     >
                       Seed
                     </button>
@@ -149,19 +168,19 @@ export function FaceCard({
                     onToggleFavorite(face.id);
                   }}
                   aria-label={face.favorite ? '取消收藏' : '收藏'}
-                  className="pointer-events-auto inline-flex h-8 w-8 items-center justify-center rounded-md bg-white/95 text-[#18181B] transition-colors hover:bg-white"
+                  className="pointer-events-auto inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/95 text-[#171614] transition-colors hover:bg-white"
                 >
                   <Heart
-                    className={`h-3.5 w-3.5 ${face.favorite ? 'fill-[#18181B] text-[#18181B]' : 'text-[#52525B]'}`}
+                    className={`h-3.5 w-3.5 ${face.favorite ? 'fill-[#171614] text-[#171614]' : 'text-[#595650]'}`}
                     strokeWidth={1.75}
                   />
                 </button>
               </div>
 
-              {/* Quiet favorite marker when favorited */}
+              {/* Quiet favorite marker */}
               {face.favorite && (
-                <div className="pointer-events-none absolute right-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-[#18181B] opacity-95 transition-opacity group-hover:opacity-0">
-                  <Heart className="h-3.5 w-3.5 fill-[#18181B]" strokeWidth={1.75} />
+                <div className="pointer-events-none absolute right-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-[#171614] transition-opacity duration-200 group-hover:opacity-0">
+                  <Heart className="h-3 w-3 fill-[#171614]" strokeWidth={1.75} />
                 </div>
               )}
             </>
@@ -169,30 +188,36 @@ export function FaceCard({
         </div>
       </div>
 
-      {/* Zero-pill unboxed caption */}
-      <div className={`${density === 'small' ? 'mt-2' : 'mt-3'} flex items-baseline justify-between gap-2 px-0.5`}>
+      {/* Zero-pill unboxed monograph caption */}
+      <div
+        className={`${density === 'small' ? 'mt-2.5' : 'mt-3.5'} flex items-baseline justify-between gap-2 px-0.5`}
+      >
         <button
           type="button"
           onClick={handlePrimaryClick}
-          className={`truncate text-left font-medium tracking-tight text-[#18181B] transition-colors hover:text-[#2563EB] ${
+          className={`truncate text-left font-medium tracking-[-0.01em] text-[#171614] transition-colors hover:text-[#244C7E] ${
             density === 'small'
               ? 'text-[13px]'
               : density === 'large'
                 ? 'text-[16px]'
-                : 'text-[15px]'
+                : 'text-[14.5px]'
           }`}
         >
           {face.name}
         </button>
       </div>
       <div
-        className={`mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 px-0.5 text-[#71717A] tabular-nums ${
-          density === 'small' ? 'text-[11px]' : 'text-xs'
+        className={`mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 px-0.5 text-[#7A766E] tabular-nums ${
+          density === 'small' ? 'text-[11px]' : 'text-[12px]'
         }`}
       >
         {metaParts.map((part, idx) => (
           <span key={part} className="inline-flex items-center gap-1.5">
-            {idx > 0 && <span aria-hidden="true">·</span>}
+            {idx > 0 && (
+              <span aria-hidden="true" className="text-[#C9C6BC]">
+                ·
+              </span>
+            )}
             <span
               className={
                 part.startsWith('Seed ') || /\s(?:B|KB|MB|GB)$/.test(part)

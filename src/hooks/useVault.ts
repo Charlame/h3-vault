@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
+  AssetCategory,
   FaceAsset,
   FaceImage,
   PairingAsset,
@@ -61,6 +62,7 @@ export interface ToastMessage {
 export interface SaveFaceInput {
   id?: string;
   name: string;
+  category: AssetCategory;
   model: FaceAsset['model'];
   tags: string[];
   notes: string;
@@ -402,7 +404,7 @@ export function useVault() {
         busy: false,
       }));
       const extra: string[] = [];
-      if (newFacesCount > 0) extra.push(`新增 ${newFacesCount} 张脸`);
+      if (newFacesCount > 0) extra.push(`新增 ${newFacesCount} 项参考图`);
       if (newSkillsCount > 0) extra.push(`新增 ${newSkillsCount} 条 Skill`);
       if (newScriptsCount > 0) extra.push(`新增 ${newScriptsCount} 篇剧本`);
       showToast(
@@ -518,7 +520,7 @@ export function useVault() {
 
         if (newFacesCount > 0 || newSkillsCount > 0 || newScriptsCount > 0) {
           const parts: string[] = [];
-          if (newFacesCount > 0) parts.push(`${newFacesCount} 张新脸`);
+          if (newFacesCount > 0) parts.push(`${newFacesCount} 项新参考`);
           if (newSkillsCount > 0) parts.push(`${newSkillsCount} 条新 Skill`);
           if (newScriptsCount > 0) parts.push(`${newScriptsCount} 篇新剧本`);
           showToast(`已自动识别 ${parts.join('、')}`);
@@ -635,7 +637,7 @@ export function useVault() {
           busy: false,
           lastSyncedAt: new Date().toISOString(),
         }));
-        showToast(`已导入 ${incoming.faces.length} 张脸与 ${incoming.skills.length} 条 Skills`);
+        showToast(`已导入 ${incoming.faces.length} 项参考资产与 ${incoming.skills.length} 条 Skills`);
       } catch (err) {
         setSyncState((s) => ({
           ...s,
@@ -800,6 +802,7 @@ export function useVault() {
       const nextFace: FaceAsset = {
         id: faceId,
         name: input.name.trim(),
+        category: input.category || existing?.category || 'character',
         model: input.model,
         tags: input.tags,
         notes: input.notes.trim(),
@@ -950,7 +953,7 @@ export function useVault() {
         .map((id) => manifest.faces.find((f) => f.id === id))
         .filter((f): f is FaceAsset => Boolean(f));
       if (targets.length < 2) {
-        showToast('请至少选择 2 个角色卡片进行合并', 'error');
+        showToast('请至少选择 2 张资产卡片进行合并', 'error');
         return null;
       }
 
@@ -1047,7 +1050,7 @@ export function useVault() {
       showToast(
         canWriteDir
           ? `已合并 ${targets.length} 项到「faces/${folderSlug}/」（共 ${mergedImages.length} 张）`
-          : `已合并为一个角色分组「${displayName}」（共 ${mergedImages.length} 张）`
+          : `已合并为一个分组「${displayName}」（共 ${mergedImages.length} 张）`
       );
       return mergedFace;
     },
@@ -1097,6 +1100,7 @@ export function useVault() {
       const standaloneFace: FaceAsset = {
         id: uid('face'),
         name: img.label || stem.replace(/[_-]+/g, ' ').trim() || target.name,
+        category: target.category || 'character',
         model: target.model,
         tags: [...target.tags],
         notes: '',
@@ -1719,7 +1723,7 @@ export function useVault() {
   );
 
   const quickImportDroppedFiles = useCallback(
-    async (files: File[], preferScripts = false) => {
+    async (files: File[], preferScripts = false, defaultCategory: AssetCategory = 'character') => {
       if (files.length === 0) return { facesAdded: 0, skillsAdded: 0, scriptsAdded: 0 };
 
       // If user dropped a single .zip or vault.json backup, restore it cleanly
@@ -1744,7 +1748,7 @@ export function useVault() {
         if (isImageFileName(file.name) || file.type.startsWith('image/')) {
           const imgId = uid('img');
           const ext = getExtension(file.name, 'jpg');
-          const stem = sanitizeFileName(file.name.replace(/\.[^.]+$/, ''), 'face');
+          const stem = sanitizeFileName(file.name.replace(/\.[^.]+$/, ''), 'ref');
           const displayName = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || file.name;
           const fileName = `${stem}_${Date.now().toString(36)}_${i + 1}.${ext}`;
 
@@ -1760,7 +1764,8 @@ export function useVault() {
               displayName,
               canWriteDir ? 'fs' : 'blob',
               '拖入导入',
-              file.size
+              file.size,
+              defaultCategory
             )
           );
         } else if (isSkillFileName(file.name)) {
@@ -1820,7 +1825,7 @@ export function useVault() {
       });
 
       const parts: string[] = [];
-      if (addedFaces.length > 0) parts.push(`${addedFaces.length} 张脸图`);
+      if (addedFaces.length > 0) parts.push(`${addedFaces.length} 张参考图`);
       if (addedSkills.length > 0) parts.push(`${addedSkills.length} 条 Skill`);
       if (addedScripts.length > 0) parts.push(`${addedScripts.length} 篇剧本`);
       showToast(

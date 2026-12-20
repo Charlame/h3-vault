@@ -16,7 +16,14 @@ import {
   X,
 } from 'lucide-react';
 import type { FaceAsset, FaceImage, PairingAsset, SkillAsset } from '../types/vault';
-import { formatCombinedPrompt, formatFileSize, prepareImageDragOut, splitFilePath } from '../lib/storage';
+import {
+  ASSET_CATEGORY_LABELS,
+  formatCombinedPrompt,
+  formatFileSize,
+  getAssetCategory,
+  prepareImageDragOut,
+  splitFilePath,
+} from '../lib/storage';
 import { PortraitImage } from './PortraitImage';
 import { ConfirmDialog } from './ConfirmDialog';
 
@@ -113,6 +120,9 @@ export function FaceDetailModal({
   if (!face) return null;
 
   const activeImg = face.images[activeIndex] || face.images[0];
+  const category = getAssetCategory(face);
+  const categoryLabel = ASSET_CATEGORY_LABELS[category];
+  const thumbObjPos = category === 'character' ? 'object-top' : 'object-center';
   const activeFileParts = activeImg ? splitFilePath(activeImg.fileName) : { dir: '', stem: '', ext: '' };
   const activeFileSizeLabel = formatFileSize(
     activeImg ? (getImageSize ? getImageSize(activeImg) : activeImg.sizeBytes) : undefined
@@ -185,13 +195,13 @@ export function FaceDetailModal({
         onClick={onClose}
       >
         <div
-          className="relative flex h-full w-full max-w-[1200px] flex-col overflow-hidden bg-white sm:h-[90vh] sm:rounded-2xl sm:border sm:border-[#E4E4E7] lg:flex-row"
+          className="relative flex h-full w-full max-w-[1220px] flex-col overflow-hidden bg-white sm:h-[90vh] sm:rounded-2xl sm:border sm:border-[#E5E3DC] lg:flex-row"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Left: High-res Gallery Lightbox */}
           <div
-            className={`relative flex flex-1 flex-col bg-[#F4F4F5] transition-colors ${
-              dragOver ? 'ring-2 ring-inset ring-[#2563EB]' : ''
+            className={`relative flex flex-1 flex-col bg-[#F0EFEA] transition-colors ${
+              dragOver ? 'ring-2 ring-inset ring-[#244C7E]' : ''
             }`}
             onDragOver={(e) => {
               if (internalDragRef.current) return;
@@ -209,13 +219,13 @@ export function FaceDetailModal({
           >
             {/* Top floating bar inside image area */}
             <div className="flex items-center justify-between gap-2 px-4 py-3 sm:px-5">
-              <div className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-[#52525B] tabular-nums">
+              <div className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-[#595650] tabular-nums">
                 {face.images.length > 0 && activeImg ? (
                   <>
                     <span className="shrink-0 whitespace-nowrap">
                       {activeIndex + 1} / {face.images.length}
                     </span>
-                    <span aria-hidden="true" className="shrink-0 text-[#A1A1AA]">
+                    <span aria-hidden="true" className="shrink-0 text-[#9E9A90]">
                       ·
                     </span>
                     {renamingImage ? (
@@ -226,9 +236,9 @@ export function FaceDetailModal({
                           void submitRenameImage();
                         }}
                       >
-                        <div className="flex min-w-0 flex-1 max-w-[320px] items-center rounded-md border border-[#18181B] bg-white px-2 py-0.5 font-mono text-[11px] text-[#18181B]">
+                        <div className="flex min-w-0 flex-1 max-w-[320px] items-center rounded-md border border-[#171614] bg-white px-2 py-0.5 font-mono text-[11px] text-[#171614]">
                           {activeFileParts.dir && (
-                            <span className="shrink-0 text-[#A1A1AA]">{activeFileParts.dir}</span>
+                            <span className="shrink-0 text-[#9E9A90]">{activeFileParts.dir}</span>
                           )}
                           <input
                             type="text"
@@ -243,17 +253,17 @@ export function FaceDetailModal({
                             aria-label="新图片文件名"
                             autoFocus
                             disabled={savingImageName}
-                            className="h-6 min-w-[60px] flex-1 bg-transparent font-mono text-[11px] text-[#18181B] focus:outline-none"
+                            className="h-6 min-w-[60px] flex-1 bg-transparent font-mono text-[11px] text-[#171614] focus:outline-none"
                           />
                           {activeFileParts.ext && (
-                            <span className="shrink-0 text-[#71717A]">{activeFileParts.ext}</span>
+                            <span className="shrink-0 text-[#7A766E]">{activeFileParts.ext}</span>
                           )}
                         </div>
                         <button
                           type="submit"
                           disabled={savingImageName}
                           aria-label="确认重命名"
-                          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#18181B] text-white transition-colors hover:bg-[#27272A] disabled:opacity-50"
+                          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#171614] text-white transition-colors hover:bg-[#2C2A26] disabled:opacity-50"
                         >
                           <Check className="h-3.5 w-3.5" strokeWidth={2} />
                         </button>
@@ -262,7 +272,7 @@ export function FaceDetailModal({
                           onClick={cancelRenameImage}
                           disabled={savingImageName}
                           aria-label="取消重命名"
-                          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#E4E4E7] bg-white text-[#71717A] transition-colors hover:text-[#18181B]"
+                          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#E5E3DC] bg-white text-[#7A766E] transition-colors hover:text-[#171614]"
                         >
                           <X className="h-3.5 w-3.5" strokeWidth={2} />
                         </button>
@@ -270,17 +280,17 @@ export function FaceDetailModal({
                     ) : (
                       <div className="flex min-w-0 items-center gap-1.5">
                         <span
-                          className="truncate font-mono text-[11px] text-[#52525B]"
+                          className="truncate font-mono text-[11px] text-[#595650]"
                           title={activeImg.fileName}
                         >
                           {activeImg.fileName}
                         </span>
                         {activeFileSizeLabel && (
                           <>
-                            <span aria-hidden="true" className="shrink-0 text-[#A1A1AA]">
+                            <span aria-hidden="true" className="shrink-0 text-[#9E9A90]">
                               ·
                             </span>
-                            <span className="shrink-0 whitespace-nowrap font-mono text-[11px] text-[#71717A] tabular-nums">
+                            <span className="shrink-0 whitespace-nowrap font-mono text-[11px] text-[#7A766E] tabular-nums">
                               {activeFileSizeLabel}
                             </span>
                           </>
@@ -290,7 +300,7 @@ export function FaceDetailModal({
                           onClick={startRenameImage}
                           aria-label="重命名图片文件"
                           title="重命名图片文件"
-                          className="inline-flex h-6 shrink-0 items-center gap-1 rounded px-1.5 text-[11px] font-medium text-[#71717A] transition-colors hover:bg-white hover:text-[#18181B]"
+                          className="inline-flex h-6 shrink-0 items-center gap-1 rounded px-1.5 text-[11px] font-medium text-[#7A766E] transition-colors hover:bg-white hover:text-[#171614]"
                         >
                           <Pencil className="h-3 w-3" strokeWidth={1.75} />
                           <span className="hidden sm:inline">重命名</span>
@@ -308,7 +318,7 @@ export function FaceDetailModal({
                     type="button"
                     onClick={() => void onCopyImage(activeImg)}
                     title="复制图片（可直接 Ctrl+V 粘贴到其他应用）"
-                    className="inline-flex h-8 items-center gap-1 rounded-md border border-[#E4E4E7] bg-white px-2.5 text-xs font-medium text-[#18181B] transition-colors hover:border-[#A1A1AA]"
+                    className="inline-flex h-8 items-center gap-1 rounded-md border border-[#E5E3DC] bg-white px-2.5 text-xs font-medium text-[#171614] transition-colors hover:border-[#9E9A90]"
                   >
                     <ImageIcon className="h-3.5 w-3.5" strokeWidth={1.75} />
                     <span className="hidden sm:inline">复制图</span>
@@ -318,7 +328,7 @@ export function FaceDetailModal({
                   <button
                     type="button"
                     onClick={() => onSetCover(face.id, activeImg.id)}
-                    className="inline-flex h-8 items-center gap-1 rounded-md border border-[#E4E4E7] bg-white px-2.5 text-xs font-medium text-[#18181B] transition-colors hover:border-[#A1A1AA]"
+                    className="inline-flex h-8 items-center gap-1 rounded-md border border-[#E5E3DC] bg-white px-2.5 text-xs font-medium text-[#171614] transition-colors hover:border-[#9E9A90]"
                   >
                     <Star className="h-3 w-3" strokeWidth={1.75} />
                     设为封面
@@ -328,9 +338,9 @@ export function FaceDetailModal({
                   <button
                     type="button"
                     onClick={() => void onSplitImage(face.id, activeImg.id)}
-                    aria-label="拆分为独立角色卡片"
-                    title="从当前角色文件夹拆分为独立卡片"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#E4E4E7] bg-white text-[#52525B] transition-colors hover:border-[#18181B] hover:text-[#18181B]"
+                    aria-label="拆分为独立卡片"
+                    title="从当前分组文件夹拆分为独立卡片"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#E5E3DC] bg-white text-[#595650] transition-colors hover:border-[#171614] hover:text-[#171614]"
                   >
                     <FolderOutput className="h-3.5 w-3.5" strokeWidth={1.75} />
                   </button>
@@ -340,7 +350,7 @@ export function FaceDetailModal({
                     type="button"
                     onClick={() => onRemoveImage(face.id, activeImg.id)}
                     aria-label="移除当前参考图"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#E4E4E7] bg-white text-[#71717A] transition-colors hover:border-[#DC2626] hover:text-[#DC2626]"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#E5E3DC] bg-white text-[#7A766E] transition-colors hover:border-[#B42318] hover:text-[#B42318]"
                   >
                     <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
                   </button>
@@ -349,7 +359,7 @@ export function FaceDetailModal({
                   type="button"
                   onClick={onClose}
                   aria-label="关闭灯箱"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#E4E4E7] bg-white text-[#18181B] transition-colors hover:bg-[#FAFAFA] lg:hidden"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#E5E3DC] bg-white text-[#171614] transition-colors hover:bg-[#F7F6F3] lg:hidden"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -384,7 +394,7 @@ export function FaceDetailModal({
                       setActiveIndex((i) => (i - 1 + face.images.length) % face.images.length)
                     }
                     aria-label="上一张"
-                    className="absolute left-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#E4E4E7] bg-white/90 text-[#18181B] transition-colors hover:bg-white"
+                    className="absolute left-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#E5E3DC] bg-white/90 text-[#171614] transition-colors hover:bg-white"
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </button>
@@ -392,7 +402,7 @@ export function FaceDetailModal({
                     type="button"
                     onClick={() => setActiveIndex((i) => (i + 1) % face.images.length)}
                     aria-label="下一张"
-                    className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#E4E4E7] bg-white/90 text-[#18181B] transition-colors hover:bg-white"
+                    className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#E5E3DC] bg-white/90 text-[#171614] transition-colors hover:bg-white"
                   >
                     <ChevronRight className="h-4 w-4" />
                   </button>
@@ -401,7 +411,7 @@ export function FaceDetailModal({
             </div>
 
             {/* Multi-image Thumbnail Strip */}
-            <div className="flex items-center gap-2.5 overflow-x-auto border-t border-[#E4E4E7] bg-white/70 px-4 py-3 sm:px-5">
+            <div className="flex items-center gap-2.5 overflow-x-auto border-t border-[#E5E3DC] bg-white/70 px-4 py-3 sm:px-5">
               {face.images.map((img, idx) => (
                 <button
                   key={img.id}
@@ -409,8 +419,8 @@ export function FaceDetailModal({
                   onClick={() => setActiveIndex(idx)}
                   className={`relative h-16 w-12 shrink-0 overflow-hidden rounded-md border transition-all ${
                     idx === activeIndex
-                      ? 'border-[#18181B] ring-1 ring-[#18181B]'
-                      : 'border-[#E4E4E7] opacity-75 hover:opacity-100'
+                      ? 'border-[#171614] ring-1 ring-[#171614]'
+                      : 'border-[#E5E3DC] opacity-75 hover:opacity-100'
                   }`}
                   aria-label={`切换到 ${img.label}`}
                 >
@@ -418,6 +428,7 @@ export function FaceDetailModal({
                     src={getImageUrl(img)}
                     alt={img.label}
                     className="h-full w-full"
+                    imgClassName={`h-full w-full object-cover ${thumbObjPos}`}
                     draggable={Boolean(getImageUrl(img))}
                     onDragStart={(e) => {
                       internalDragRef.current = true;
@@ -450,7 +461,7 @@ export function FaceDetailModal({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="flex h-16 w-14 shrink-0 flex-col items-center justify-center gap-1 rounded-md border border-dashed border-[#A1A1AA] bg-white text-[#52525B] transition-colors hover:border-[#18181B] hover:text-[#18181B]"
+                className="flex h-16 w-14 shrink-0 flex-col items-center justify-center gap-1 rounded-md border border-dashed border-[#9E9A90] bg-white text-[#595650] transition-colors hover:border-[#171614] hover:text-[#171614]"
               >
                 <Upload className="h-3.5 w-3.5" strokeWidth={1.75} />
                 <span className="text-[10px]">加图</span>
@@ -459,18 +470,20 @@ export function FaceDetailModal({
           </div>
 
           {/* Right: Metadata, Params, Prompt & Linked Skills */}
-          <div className="flex w-full shrink-0 flex-col border-t border-[#E4E4E7] bg-white lg:w-[430px] lg:border-l lg:border-t-0">
+          <div className="flex w-full shrink-0 flex-col border-t border-[#E5E3DC] bg-white lg:w-[430px] lg:border-l lg:border-t-0">
             {/* Header Actions */}
-            <div className="flex items-start justify-between gap-4 border-b border-[#E4E4E7] px-6 py-5">
+            <div className="flex items-start justify-between gap-4 border-b border-[#E5E3DC] px-6 py-5">
               <div className="min-w-0">
-                <h2 className="truncate text-xl font-semibold tracking-tight text-[#18181B]">
+                <h2 className="truncate text-xl font-semibold tracking-[-0.02em] text-[#171614]">
                   {face.name}
                 </h2>
-                <div className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-[#71717A]">
+                <div className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-[#7A766E]">
+                  <span>{categoryLabel}</span>
+                  <span aria-hidden="true" className="text-[#C9C6BC]">·</span>
                   <span>{face.model}</span>
                   {face.tags.length > 0 && (
                     <>
-                      <span aria-hidden="true">·</span>
+                      <span aria-hidden="true" className="text-[#C9C6BC]">·</span>
                       <span>{face.tags.join(' / ')}</span>
                     </>
                   )}
@@ -481,26 +494,26 @@ export function FaceDetailModal({
                   type="button"
                   onClick={() => onToggleFavorite(face.id)}
                   aria-label={face.favorite ? '取消收藏' : '收藏'}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#52525B] transition-colors hover:bg-[#F4F4F5] hover:text-[#18181B]"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#595650] transition-colors hover:bg-[#F0EFEA] hover:text-[#171614]"
                 >
                   <Heart
-                    className={`h-4 w-4 ${face.favorite ? 'fill-[#18181B] text-[#18181B]' : ''}`}
+                    className={`h-4 w-4 ${face.favorite ? 'fill-[#171614] text-[#171614]' : ''}`}
                     strokeWidth={1.75}
                   />
                 </button>
                 <button
                   type="button"
                   onClick={() => onEdit(face)}
-                  aria-label="编辑脸型资产"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#52525B] transition-colors hover:bg-[#F4F4F5] hover:text-[#18181B]"
+                  aria-label={`编辑${categoryLabel}资产`}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#595650] transition-colors hover:bg-[#F0EFEA] hover:text-[#171614]"
                 >
                   <Pencil className="h-4 w-4" strokeWidth={1.75} />
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmDeleteOpen(true)}
-                  aria-label="删除脸型资产"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#71717A] transition-colors hover:bg-[#FEF2F2] hover:text-[#DC2626]"
+                  aria-label={`删除${categoryLabel}资产`}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#7A766E] transition-colors hover:bg-[#FEF2F2] hover:text-[#B42318]"
                 >
                   <Trash2 className="h-4 w-4" strokeWidth={1.75} />
                 </button>
@@ -508,7 +521,7 @@ export function FaceDetailModal({
                   type="button"
                   onClick={onClose}
                   aria-label="关闭"
-                  className="ml-1 hidden h-8 w-8 items-center justify-center rounded-md text-[#52525B] transition-colors hover:bg-[#F4F4F5] hover:text-[#18181B] lg:inline-flex"
+                  className="ml-1 hidden h-8 w-8 items-center justify-center rounded-md text-[#595650] transition-colors hover:bg-[#F0EFEA] hover:text-[#171614] lg:inline-flex"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -520,8 +533,8 @@ export function FaceDetailModal({
               {/* Notes */}
               {face.notes && (
                 <section>
-                  <h3 className="text-xs font-medium text-[#71717A]">备注</h3>
-                  <p className="mt-1.5 text-[13px] leading-relaxed text-[#27272A]">
+                  <h3 className="text-xs font-medium text-[#7A766E]">备注</h3>
+                  <p className="mt-1.5 text-[13px] leading-relaxed text-[#2C2A26]">
                     {face.notes}
                   </p>
                 </section>
@@ -530,18 +543,18 @@ export function FaceDetailModal({
               {/* Prompt */}
               <section>
                 <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-medium text-[#71717A]">正向提示词 Prompt</h3>
+                  <h3 className="text-xs font-medium text-[#7A766E]">正向提示词 Prompt</h3>
                   <button
                     type="button"
                     onClick={() => onCopyText(face.params.prompt, '已复制正向 Prompt')}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-[#18181B] hover:text-[#2563EB]"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[#171614] hover:text-[#244C7E]"
                   >
                     <Copy className="h-3 w-3" />
                     复制
                   </button>
                 </div>
-                <div className="mt-2 rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] p-3 font-mono text-[12px] leading-relaxed text-[#27272A]">
-                  {face.params.prompt || <span className="text-[#A1A1AA]">未记录提示词</span>}
+                <div className="mt-2 rounded-lg border border-[#E5E3DC] bg-[#F7F6F3] p-3 font-mono text-[12px] leading-relaxed text-[#2C2A26]">
+                  {face.params.prompt || <span className="text-[#9E9A90]">未记录提示词</span>}
                 </div>
               </section>
 
@@ -549,17 +562,17 @@ export function FaceDetailModal({
               {face.params.negativePrompt && (
                 <section>
                   <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-medium text-[#71717A]">负向提示词</h3>
+                    <h3 className="text-xs font-medium text-[#7A766E]">负向提示词</h3>
                     <button
                       type="button"
                       onClick={() => onCopyText(face.params.negativePrompt, '已复制负向 Prompt')}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-[#52525B] hover:text-[#18181B]"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[#595650] hover:text-[#171614]"
                     >
                       <Copy className="h-3 w-3" />
                       复制
                     </button>
                   </div>
-                  <div className="mt-2 rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] p-3 font-mono text-[11px] leading-relaxed text-[#52525B]">
+                  <div className="mt-2 rounded-lg border border-[#E5E3DC] bg-[#F7F6F3] p-3 font-mono text-[11px] leading-relaxed text-[#595650]">
                     {face.params.negativePrompt}
                   </div>
                 </section>
@@ -568,22 +581,22 @@ export function FaceDetailModal({
               {/* Generation Params */}
               <section>
                 <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-medium text-[#71717A]">生成参数</h3>
+                  <h3 className="text-xs font-medium text-[#7A766E]">生成参数</h3>
                   {face.params.seed && (
                     <button
                       type="button"
                       onClick={() => onCopyText(face.params.seed, `已复制 Seed：${face.params.seed}`)}
-                      className="text-xs font-medium text-[#52525B] hover:text-[#18181B]"
+                      className="text-xs font-medium text-[#595650] hover:text-[#171614]"
                     >
                       复制 Seed
                     </button>
                   )}
                 </div>
-                <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-[#E4E4E7] pt-3">
+                <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-[#E5E3DC] pt-3">
                   {paramRows.map((row) => (
                     <div key={row.label}>
-                      <dt className="text-[11px] text-[#71717A]">{row.label}</dt>
-                      <dd className="mt-0.5 truncate font-mono text-[12px] text-[#18181B] tabular-nums">
+                      <dt className="text-[11px] text-[#7A766E]">{row.label}</dt>
+                      <dd className="mt-0.5 truncate font-mono text-[12px] text-[#171614] tabular-nums">
                         {row.value}
                       </dd>
                     </div>
@@ -592,15 +605,15 @@ export function FaceDetailModal({
               </section>
 
               {/* Linked Skills / Pairings */}
-              <section className="border-t border-[#E4E4E7] pt-5">
-                <h3 className="text-xs font-medium text-[#71717A]">已绑定的 Skill 组合</h3>
+              <section className="border-t border-[#E5E3DC] pt-5">
+                <h3 className="text-xs font-medium text-[#7A766E]">已绑定的 Skill 组合</h3>
 
                 {relatedPairings.length === 0 ? (
-                  <p className="mt-2 text-xs text-[#A1A1AA]">
+                  <p className="mt-2 text-xs text-[#9E9A90]">
                     还没有绑定常用 Skill，可在下方快速关联。
                   </p>
                 ) : (
-                  <div className="mt-2.5 divide-y divide-[#F4F4F5]">
+                  <div className="mt-2.5 divide-y divide-[#F0EFEA]">
                     {relatedPairings.map((pair) => {
                       const linkedSkills = pair.skillIds
                         .map((id) => skills.find((s) => s.id === id))
@@ -608,16 +621,16 @@ export function FaceDetailModal({
                       return (
                         <div key={pair.id} className="flex items-center justify-between gap-2 py-2.5">
                           <div className="min-w-0">
-                            <div className="truncate text-[13px] font-medium text-[#18181B]">
+                            <div className="truncate text-[13px] font-medium text-[#171614]">
                               {pair.name}
                             </div>
-                            <div className="mt-0.5 flex flex-wrap gap-x-2 text-[11px] text-[#71717A]">
+                            <div className="mt-0.5 flex flex-wrap gap-x-2 text-[11px] text-[#7A766E]">
                               {linkedSkills.map((sk) => (
                                 <button
                                   key={sk.id}
                                   type="button"
                                   onClick={() => onOpenSkill(sk.id)}
-                                  className="underline decoration-[#D4D4D8] underline-offset-2 hover:text-[#2563EB]"
+                                  className="underline decoration-[#D3D0C6] underline-offset-2 hover:text-[#244C7E]"
                                 >
                                   {sk.name}
                                 </button>
@@ -633,7 +646,7 @@ export function FaceDetailModal({
                                   `已复制「${pair.name}」配方`
                                 )
                               }
-                              className="inline-flex h-7 items-center gap-1 rounded border border-[#E4E4E7] px-2 text-[11px] font-medium text-[#18181B] hover:border-[#A1A1AA]"
+                              className="inline-flex h-7 items-center gap-1 rounded border border-[#E5E3DC] px-2 text-[11px] font-medium text-[#171614] hover:border-[#9E9A90]"
                             >
                               <Copy className="h-3 w-3" />
                               合并复制
@@ -642,7 +655,7 @@ export function FaceDetailModal({
                               type="button"
                               onClick={() => onDeletePairing(pair.id)}
                               aria-label="解除绑定"
-                              className="inline-flex h-7 w-7 items-center justify-center rounded text-[#A1A1AA] hover:text-[#DC2626]"
+                              className="inline-flex h-7 w-7 items-center justify-center rounded text-[#9E9A90] hover:text-[#B42318]"
                             >
                               <X className="h-3.5 w-3.5" />
                             </button>
@@ -656,12 +669,12 @@ export function FaceDetailModal({
                 {skills.length > 0 && (
                   <div className="mt-3 flex items-center gap-2">
                     <div className="relative flex-1">
-                      <Link2 className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A1A1AA]" />
+                      <Link2 className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#9E9A90]" />
                       <select
                         value={bindingSkillId}
                         onChange={(e) => setBindingSkillId(e.target.value)}
                         aria-label="选择要绑定的 Skill"
-                        className="h-9 w-full rounded-lg border border-[#E4E4E7] bg-white pl-8 pr-2 text-xs text-[#18181B] focus:border-[#18181B] focus:outline-none"
+                        className="h-9 w-full rounded-lg border border-[#E5E3DC] bg-white pl-8 pr-2 text-xs text-[#171614] focus:border-[#171614] focus:outline-none"
                       >
                         <option value="">选择 Skill 快速绑定…</option>
                         {skills.map((s) => (
@@ -675,7 +688,7 @@ export function FaceDetailModal({
                       type="button"
                       onClick={handleQuickBind}
                       disabled={!bindingSkillId}
-                      className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-[#E4E4E7] bg-white px-3 text-xs font-medium text-[#18181B] transition-colors hover:border-[#A1A1AA] disabled:opacity-40"
+                      className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-[#E5E3DC] bg-white px-3 text-xs font-medium text-[#171614] transition-colors hover:border-[#9E9A90] disabled:opacity-40"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       绑定
@@ -690,7 +703,7 @@ export function FaceDetailModal({
 
       <ConfirmDialog
         open={confirmDeleteOpen}
-        title="删除脸型资产"
+        title={`删除${categoryLabel}资产`}
         description={`确定删除「${face.name}」吗？其 ${face.images.length} 张参考图和关联配对也会一并移除。`}
         confirmLabel="确认删除"
         destructive

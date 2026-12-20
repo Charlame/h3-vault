@@ -1,5 +1,6 @@
 import JSZip from 'jszip';
 import type {
+  AssetCategory,
   FaceAsset,
   FaceImage,
   PairingAsset,
@@ -46,6 +47,25 @@ const KEY_DIR_HANDLE = 'dir_handle';
 
 const IMAGE_EXT_RE = /\.(png|jpe?g|webp|gif|avif)$/i;
 const TEXT_EXT_RE = /\.(md|markdown|txt)$/i;
+
+export const ASSET_CATEGORY_LABELS: Record<AssetCategory, string> = {
+  character: '角色',
+  scene: '场景',
+  other: '其他',
+};
+
+export const ASSET_CATEGORY_OPTIONS: { id: AssetCategory; label: string }[] = [
+  { id: 'character', label: '角色' },
+  { id: 'scene', label: '场景' },
+  { id: 'other', label: '其他' },
+];
+
+export function getAssetCategory(face: Pick<FaceAsset, 'category'>): AssetCategory {
+  if (face.category === 'scene' || face.category === 'other' || face.category === 'character') {
+    return face.category;
+  }
+  return 'character';
+}
 
 export function uid(prefix: string): string {
   const rand = Math.random().toString(36).slice(2, 8);
@@ -636,12 +656,18 @@ export function normalizeManifest(raw: Partial<VaultManifest>): VaultManifest {
   const categories = Array.isArray(raw.skillCategories) && raw.skillCategories.length > 0
     ? raw.skillCategories
     : [...DEFAULT_SKILL_CATEGORIES];
+  const faces = Array.isArray(raw.faces)
+    ? raw.faces.map((f) => ({
+        ...f,
+        category: getAssetCategory(f),
+      }))
+    : [];
   return {
     schemaVersion: 1,
     updatedAt: raw.updatedAt || now,
     isSample: Boolean(raw.isSample),
     skillCategories: categories,
-    faces: Array.isArray(raw.faces) ? raw.faces : [],
+    faces,
     skills: Array.isArray(raw.skills) ? raw.skills : [],
     scripts: Array.isArray(raw.scripts) ? raw.scripts : [],
     pairings: Array.isArray(raw.pairings) ? raw.pairings : [],
@@ -662,7 +688,8 @@ export function createFaceFromImageFile(
   displayName?: string,
   source: 'fs' | 'blob' = 'fs',
   tag = '导入',
-  sizeBytes?: number
+  sizeBytes?: number,
+  category: AssetCategory = 'character'
 ): FaceAsset {
   const now = new Date().toISOString();
   const baseName = fileName.replace(/\\/g, '/').split('/').pop() || fileName;
@@ -671,6 +698,7 @@ export function createFaceFromImageFile(
   return {
     id: uid('face'),
     name: label,
+    category,
     model: 'H3 Image',
     tags: [tag],
     notes: '',
@@ -809,6 +837,7 @@ export async function loadVaultFromDirectory(
           newFaces.push({
             id: uid('face'),
             name: name.replace(/[_-]+/g, ' ').trim() || name,
+            category: 'character',
             model: 'H3 Image',
             tags: ['目录新增'],
             notes: '',
@@ -1045,6 +1074,7 @@ export async function importFromFileList(
       faces.push({
         id: uid('face'),
         name: cleanName || file.name,
+        category: 'character',
         model: 'H3 Image',
         tags: ['本地导入'],
         notes: '',
@@ -1171,8 +1201,8 @@ export async function exportVaultZip(
       '',
       '解压后即可在 H3 Vault 网页端通过「连接本地文件夹」直接读写本目录：',
       '',
-      '- `vault.json` — 脸库参数、标签、Skills/剧本索引与配对关系',
-      '- `faces/` — 全部角色主图与多角度参考图',
+      '- `vault.json` — 角色/场景/其他参考参数、标签、Skills/剧本索引与配对关系',
+      '- `faces/` — 全部角色、场景与其他参考图（支持建子文件夹归组）',
       '- `skills/` — 独立的 Markdown Skill 文件，可直接用任意编辑器打开',
       '- `scripts/` — 提示词与剧本 Markdown 文档',
       '',
