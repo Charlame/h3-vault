@@ -30,6 +30,7 @@ interface ScriptsViewProps {
     fileName?: string;
     title?: string;
     content: string;
+    notes?: string;
     favorite?: boolean;
   }) => Promise<ScriptAsset>;
   onRenameScriptFile: (scriptId: string, newStem: string) => Promise<boolean>;
@@ -65,9 +66,15 @@ export function ScriptsView({
   const [fileNameDraft, setFileNameDraft] = useState('');
   const [savingFileName, setSavingFileName] = useState(false);
 
+  // Inline note editing state
+  const [editingNoteInline, setEditingNoteInline] = useState(false);
+  const [inlineNoteDraft, setInlineNoteDraft] = useState('');
+  const [savingNoteInline, setSavingNoteInline] = useState(false);
+
   // Editor form state
   const [draftFileStem, setDraftFileStem] = useState('');
   const [draftTitle, setDraftTitle] = useState('');
+  const [draftNotes, setDraftNotes] = useState('');
   const [draftContent, setDraftContent] = useState('');
   const [draftFavorite, setDraftFavorite] = useState(false);
   const [formError, setFormError] = useState('');
@@ -87,16 +94,20 @@ export function ScriptsView({
   useEffect(() => {
     setRenamingFile(false);
     setFileNameDraft('');
+    setEditingNoteInline(false);
+    setInlineNoteDraft('');
   }, [selectedId]);
 
   const startCreate = (pasteFocus = false) => {
     setCreatingNew(true);
     setEditing(true);
     setRenamingFile(false);
+    setEditingNoteInline(false);
     setFocusBodyOnCreate(pasteFocus);
     setFormError('');
     setDraftFileStem('');
     setDraftTitle('');
+    setDraftNotes('');
     setDraftContent('');
     setDraftFavorite(false);
   };
@@ -128,7 +139,7 @@ export function ScriptsView({
       .filter((s) => {
         if (onlyFav && !s.favorite) return false;
         if (q) {
-          const hay = [s.title, s.fileName, s.content].join(' ').toLowerCase();
+          const hay = [s.title, s.fileName, s.notes || '', s.content].join(' ').toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -154,10 +165,12 @@ export function ScriptsView({
     setCreatingNew(false);
     setEditing(true);
     setRenamingFile(false);
+    setEditingNoteInline(false);
     setFocusBodyOnCreate(false);
     setFormError('');
     setDraftFileStem(parts.stem);
     setDraftTitle(script.title);
+    setDraftNotes(script.notes || '');
     setDraftContent(script.content);
     setDraftFavorite(script.favorite);
   };
@@ -177,6 +190,7 @@ export function ScriptsView({
         fileName,
         title: draftTitle.trim() || undefined,
         content: draftContent,
+        notes: draftNotes,
         favorite: draftFavorite,
       });
       setSelectedId(saved.id);
@@ -210,6 +224,36 @@ export function ScriptsView({
       }
     } finally {
       setSavingFileName(false);
+    }
+  };
+
+  const startInlineNote = () => {
+    if (!selectedScript) return;
+    setInlineNoteDraft(selectedScript.notes || '');
+    setEditingNoteInline(true);
+  };
+
+  const cancelInlineNote = () => {
+    setEditingNoteInline(false);
+    setInlineNoteDraft('');
+  };
+
+  const submitInlineNote = async () => {
+    if (!selectedScript || savingNoteInline) return;
+    setSavingNoteInline(true);
+    try {
+      await onSaveScript({
+        id: selectedScript.id,
+        fileName: selectedScript.fileName,
+        title: selectedScript.title,
+        content: selectedScript.content,
+        notes: inlineNoteDraft,
+        favorite: selectedScript.favorite,
+      });
+      setEditingNoteInline(false);
+      setInlineNoteDraft('');
+    } finally {
+      setSavingNoteInline(false);
     }
   };
 
@@ -451,6 +495,23 @@ export function ScriptsView({
                 </div>
 
                 <div>
+                  <label
+                    htmlFor="script-notes"
+                    className="block text-xs font-medium text-[#595650]"
+                  >
+                    备注（可选，仅展示在应用内，点「复制全文」和导出 .md 不会包含）
+                  </label>
+                  <input
+                    id="script-notes"
+                    type="text"
+                    value={draftNotes}
+                    onChange={(e) => setDraftNotes(e.target.value)}
+                    placeholder="例如：适用角色、拍摄场景、搭配 Skill 或使用说明…"
+                    className="mt-1.5 h-10 w-full rounded-lg border border-[#E5E3DC] bg-white px-3 text-xs text-[#171614] placeholder:text-[#9E9A90] focus:border-[#171614] focus:outline-none"
+                  />
+                </div>
+
+                <div>
                   <div className="flex items-center justify-between">
                     <label
                       htmlFor="script-content"
@@ -598,6 +659,76 @@ export function ScriptsView({
                           重命名
                         </button>
                       </>
+                    )}
+                  </div>
+
+                  {/* Quiet Script Note (UI only — never included in Copy All or exported .md) */}
+                  <div className="mt-2.5">
+                    {editingNoteInline ? (
+                      <form
+                        className="flex min-w-0 max-w-xl items-center gap-1.5"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          void submitInlineNote();
+                        }}
+                      >
+                        <input
+                          type="text"
+                          value={inlineNoteDraft}
+                          onChange={(e) => setInlineNoteDraft(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Escape') {
+                              e.stopPropagation();
+                              cancelInlineNote();
+                            }
+                          }}
+                          placeholder="输入剧本备注（不会随「复制全文」复制）…"
+                          aria-label="剧本备注"
+                          autoFocus
+                          disabled={savingNoteInline}
+                          className="h-7 min-w-0 flex-1 rounded-md border border-[#171614] bg-white px-2.5 text-xs text-[#171614] placeholder:text-[#9E9A90] focus:outline-none"
+                        />
+                        <button
+                          type="submit"
+                          disabled={savingNoteInline}
+                          aria-label="保存备注"
+                          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#171614] text-white transition-colors hover:bg-[#2C2A26] disabled:opacity-50"
+                        >
+                          <Check className="h-3.5 w-3.5" strokeWidth={2} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={cancelInlineNote}
+                          disabled={savingNoteInline}
+                          aria-label="取消编辑备注"
+                          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#E5E3DC] bg-white text-[#7A766E] transition-colors hover:text-[#171614]"
+                        >
+                          <X className="h-3.5 w-3.5" strokeWidth={2} />
+                        </button>
+                      </form>
+                    ) : selectedScript.notes?.trim() ? (
+                      <button
+                        type="button"
+                        onClick={startInlineNote}
+                        title="点击修改备注（不会随「复制全文」复制）"
+                        className="group inline-flex max-w-full items-start gap-1.5 text-left text-[12.5px] leading-relaxed text-[#595650] transition-colors hover:text-[#171614]"
+                      >
+                        <span className="shrink-0 text-[#9E9A90]">备注：</span>
+                        <span className="break-words">{selectedScript.notes}</span>
+                        <Pencil
+                          className="mt-0.5 h-3 w-3 shrink-0 text-[#9E9A90] opacity-0 transition-opacity group-hover:opacity-100"
+                          strokeWidth={1.75}
+                        />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={startInlineNote}
+                        className="inline-flex items-center gap-1 text-[11px] text-[#9E9A90] transition-colors hover:text-[#171614]"
+                      >
+                        <Plus className="h-3 w-3" strokeWidth={1.75} />
+                        添加备注
+                      </button>
                     )}
                   </div>
                 </div>

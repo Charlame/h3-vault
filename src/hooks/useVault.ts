@@ -1588,6 +1588,7 @@ export function useVault() {
       fileName?: string;
       title?: string;
       content: string;
+      notes?: string;
       favorite?: boolean;
     }): Promise<ScriptAsset> => {
       const now = new Date().toISOString();
@@ -1624,12 +1625,15 @@ export function useVault() {
 
       const nextTitle =
         input.title?.trim() || deriveScriptTitle(input.content, targetFileName);
+      const nextNotes =
+        input.notes !== undefined ? input.notes.trim() : existing?.notes || '';
 
       const nextScript: ScriptAsset = {
         id: scriptId,
         fileName: targetFileName,
         title: nextTitle,
         content: input.content,
+        ...(nextNotes ? { notes: nextNotes } : {}),
         favorite: input.favorite ?? existing?.favorite ?? false,
         createdAt: existing?.createdAt || now,
         updatedAt: now,

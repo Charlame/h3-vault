@@ -69,6 +69,8 @@ export interface ScriptAsset {
   fileName: string;
   title: string;
   content: string;
+  /** Optional description/note shown in UI only; excluded from copy-all and raw .md file */
+  notes?: string;
   favorite: boolean;
   createdAt: string;
   updatedAt: string;

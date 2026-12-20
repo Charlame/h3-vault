@@ -318,6 +318,7 @@ export function createSeedVault(): VaultManifest {
 - 光影：北窗散射日光，低反差，肤色中性偏暖
 - 镜头：85mm f/2，浅景深，背景虚化但保留墙面肌理
 - 备注：可直接复制本段配合「北窗柔光画廊棚」Skill 使用`,
+        notes: '适用角色「林栖 · Lin」，建议搭配北窗画室场景底图使用。',
         favorite: true,
         createdAt: '2026-12-18T10:00:00.000Z',
         updatedAt: '2026-12-18T12:30:00.000Z',
