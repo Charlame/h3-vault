@@ -27,7 +27,7 @@ export function TopNav({ activeTab, onTabChange, onOpenCreate }: TopNavProps) {
         >
           <span
             aria-hidden="true"
-            className="inline-flex h-5 w-5 items-center justify-center rounded-[5px] bg-[#244C7E]text-white"
+            className="inline-flex h-5 w-5 items-center justify-center rounded-[5px] bg-[#244C7E] text-[10px] font-mono font-medium text-white"
           >
             H3
           </span>
@@ -68,7 +68,7 @@ export function TopNav({ activeTab, onTabChange, onOpenCreate }: TopNavProps) {
         <button
           type="button"
           onClick={onOpenCreate}
-          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#244C7E]text-white whitespace-nowrap shrink-0 transition-colors duration-150 hover:bg-[#1B3B63]"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#244C7E] px-4 text-xs font-medium tracking-[0.01em] text-white whitespace-nowrap shrink-0 transition-colors duration-150 hover:bg-[#1B3B63]"
         >
           <Plus className="h-3.5 w-3.5" strokeWidth={2} />
           新建资产

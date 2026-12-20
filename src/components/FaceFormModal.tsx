@@ -654,7 +654,7 @@ export function FaceFormModal({
           <button
             type="submit"
             disabled={saving}
-            className="h-9 rounded-full bg-[#244C7E]text-white hover:bg-[#1B3B63] disabled:opacity-50"
+            className="h-9 rounded-full bg-[#244C7E] px-5 text-xs font-medium text-white hover:bg-[#1B3B63] disabled:opacity-50"
           >
             {saving ? '保存中…' : editingFace ? '保存修改' : '保存到资产库'}
           </button>

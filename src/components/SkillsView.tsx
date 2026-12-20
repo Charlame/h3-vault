@@ -266,7 +266,7 @@ export function SkillsView({
         <button
           type="button"
           onClick={startCreate}
-          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#244C7E]text-white whitespace-nowrap transition-colors hover:bg-[#1B3B63]"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#244C7E] px-4 text-xs font-medium text-white whitespace-nowrap transition-colors hover:bg-[#1B3B63]"
         >
           <Plus className="h-3.5 w-3.5" strokeWidth={2} />
           新建 Skill

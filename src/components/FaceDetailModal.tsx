@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import {
   Check,
   ChevronLeft,
@@ -8,12 +8,17 @@ import {
   Heart,
   Image as ImageIcon,
   Link2,
+  Maximize2,
+  Minimize2,
   Pencil,
   Plus,
+  RotateCcw,
   Star,
   Trash2,
   Upload,
   X,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import type { FaceAsset, FaceImage, PairingAsset, SkillAsset } from '../types/vault';
 import {
@@ -49,6 +54,10 @@ interface FaceDetailModalProps {
   onDeletePairing: (pairId: string) => void;
 }
 
+const MIN_ZOOM = 0.5;
+const MAX_ZOOM = 5;
+const ZOOM_STEP = 0.25;
+
 export function FaceDetailModal({
   face,
   skills,
@@ -77,8 +86,89 @@ export function FaceDetailModal({
   const [renamingImage, setRenamingImage] = useState(false);
   const [imageNameDraft, setImageNameDraft] = useState('');
   const [savingImageName, setSavingImageName] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [isPanning, setIsPanning] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const internalDragRef = useRef(false);
+  const inlineViewportRef = useRef<HTMLDivElement | null>(null);
+  const fullscreenViewportRef = useRef<HTMLDivElement | null>(null);
+  const zoomRef = useRef(zoom);
+  const panRef = useRef(pan);
+  zoomRef.current = zoom;
+  panRef.current = pan;
+
+  const panSessionRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    originX: number;
+    originY: number;
+  } | null>(null);
+
+  const getActiveViewport = useCallback(
+    () => (fullscreen ? fullscreenViewportRef.current : inlineViewportRef.current),
+    [fullscreen]
+  );
+
+  const clampPan = useCallback(
+    (nextPan: { x: number; y: number }, nextZoom: number, viewportEl: HTMLElement | null) => {
+      if (nextZoom <= 1.001) return { x: 0, y: 0 };
+      const rect = viewportEl?.getBoundingClientRect();
+      const maxX = rect ? (rect.width * (nextZoom - 1)) / 2 + 120 : 600;
+      const maxY = rect ? (rect.height * (nextZoom - 1)) / 2 + 120 : 600;
+      return {
+        x: Math.max(-maxX, Math.min(maxX, nextPan.x)),
+        y: Math.max(-maxY, Math.min(maxY, nextPan.y)),
+      };
+    },
+    []
+  );
+
+  const applyZoom = useCallback(
+    (
+      updater: number | ((prev: number) => number),
+      focalOffset?: { x: number; y: number }
+    ) => {
+      const viewportEl = getActiveViewport();
+      const prevZoom = zoomRef.current;
+      const prevPan = panRef.current;
+      const rawNext = typeof updater === 'function' ? updater(prevZoom) : updater;
+      const clamped = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(rawNext * 100) / 100));
+
+      let nextPan = { x: 0, y: 0 };
+      if (clamped > 1.001) {
+        if (focalOffset) {
+          const ratio = clamped / prevZoom;
+          nextPan = clampPan(
+            {
+              x: focalOffset.x - (focalOffset.x - prevPan.x) * ratio,
+              y: focalOffset.y - (focalOffset.y - prevPan.y) * ratio,
+            },
+            clamped,
+            viewportEl
+          );
+        } else {
+          nextPan = clampPan(prevPan, clamped, viewportEl);
+        }
+      }
+
+      zoomRef.current = clamped;
+      panRef.current = nextPan;
+      setZoom(clamped);
+      setPan(nextPan);
+    },
+    [clampPan, getActiveViewport]
+  );
+
+  const resetZoom = useCallback(() => {
+    zoomRef.current = 1;
+    panRef.current = { x: 0, y: 0 };
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  }, []);
 
   useEffect(() => {
     if (!face) return;
@@ -87,12 +177,21 @@ export function FaceDetailModal({
     setBindingSkillId('');
     setRenamingImage(false);
     setImageNameDraft('');
+    setFullscreen(false);
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
   }, [face?.id]);
 
   useEffect(() => {
     setRenamingImage(false);
     setImageNameDraft('');
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
   }, [activeIndex]);
+
+  useEffect(() => {
+    setPan({ x: 0, y: 0 });
+  }, [fullscreen]);
 
   useEffect(() => {
     if (!face) return;
@@ -105,17 +204,107 @@ export function FaceDetailModal({
     if (!face) return;
     const onKey = (e: KeyboardEvent) => {
       if (confirmDeleteOpen || renamingImage) return;
-      if (e.key === 'Escape') onClose();
+      const target = e.target as HTMLElement | null;
+      const isInput =
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT');
+
+      if (e.key === 'Escape') {
+        if (fullscreen) {
+          setFullscreen(false);
+          return;
+        }
+        onClose();
+        return;
+      }
+      if (isInput) return;
+
       if (e.key === 'ArrowRight' && face.images.length > 1) {
         setActiveIndex((i) => (i + 1) % face.images.length);
-      }
-      if (e.key === 'ArrowLeft' && face.images.length > 1) {
+      } else if (e.key === 'ArrowLeft' && face.images.length > 1) {
         setActiveIndex((i) => (i - 1 + face.images.length) % face.images.length);
+      } else if (e.key === '+' || e.key === '=') {
+        e.preventDefault();
+        applyZoom((z) => z + ZOOM_STEP);
+      } else if (e.key === '-' || e.key === '_') {
+        e.preventDefault();
+        applyZoom((z) => z - ZOOM_STEP);
+      } else if (e.key === '0') {
+        e.preventDefault();
+        resetZoom();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [face, confirmDeleteOpen, renamingImage, onClose]);
+  }, [face, confirmDeleteOpen, renamingImage, fullscreen, onClose, applyZoom, resetZoom]);
+
+  useEffect(() => {
+    if (!face) return;
+    const viewportEl = getActiveViewport();
+    if (!viewportEl) return;
+
+    const handleWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const rect = viewportEl.getBoundingClientRect();
+      const focal = {
+        x: e.clientX - (rect.left + rect.width / 2),
+        y: e.clientY - (rect.top + rect.height / 2),
+      };
+      const factor = Math.exp(-e.deltaY * 0.0018);
+      applyZoom((prev) => prev * factor, focal);
+    };
+
+    viewportEl.addEventListener('wheel', handleWheel, { passive: false });
+    return () => viewportEl.removeEventListener('wheel', handleWheel);
+  }, [face, fullscreen, getActiveViewport, applyZoom]);
+
+  const handleViewportPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (zoom <= 1.001 || e.button !== 0) return;
+    if ((e.target as HTMLElement).closest('button')) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    panSessionRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      originX: pan.x,
+      originY: pan.y,
+    };
+    setIsPanning(true);
+  };
+
+  const handleViewportPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const session = panSessionRef.current;
+    if (!session || session.pointerId !== e.pointerId) return;
+    const nextPan = {
+      x: session.originX + (e.clientX - session.startX),
+      y: session.originY + (e.clientY - session.startY),
+    };
+    setPan(clampPan(nextPan, zoom, e.currentTarget));
+  };
+
+  const handleViewportPointerEnd = (e: PointerEvent<HTMLDivElement>) => {
+    const session = panSessionRef.current;
+    if (!session || session.pointerId !== e.pointerId) return;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    panSessionRef.current = null;
+    setIsPanning(false);
+  };
+
+  const handleViewportDoubleClick = (e: MouseEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('button')) return;
+    if (Math.abs(zoom - 1) > 0.01) {
+      resetZoom();
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    applyZoom(2.25, {
+      x: e.clientX - (rect.left + rect.width / 2),
+      y: e.clientY - (rect.top + rect.height / 2),
+    });
+  };
 
   if (!face) return null;
 
@@ -367,24 +556,54 @@ export function FaceDetailModal({
             </div>
 
             {/* Main Image Frame */}
-            <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 pb-4 sm:px-8">
-              <PortraitImage
-                src={getImageUrl(activeImg)}
-                alt={face.name}
-                fallbackTitle={face.name}
-                className="flex h-full max-h-[60vh] w-full items-center justify-center rounded-lg bg-transparent lg:max-h-[70vh]"
-                imgClassName="max-h-full max-w-full cursor-grab rounded-lg object-contain active:cursor-grabbing"
-                draggable={Boolean(activeImg && getImageUrl(activeImg))}
-                onDragStart={(e) => {
-                  if (!activeImg) return;
-                  internalDragRef.current = true;
-                  e.stopPropagation();
-                  prepareImageDragOut(e.dataTransfer, getImageUrl(activeImg), activeImg.fileName);
-                }}
-                onDragEnd={() => {
-                  internalDragRef.current = false;
-                }}
-              />
+            <div
+              ref={inlineViewportRef}
+              onPointerDown={handleViewportPointerDown}
+              onPointerMove={handleViewportPointerMove}
+              onPointerUp={handleViewportPointerEnd}
+              onPointerCancel={handleViewportPointerEnd}
+              onDoubleClick={handleViewportDoubleClick}
+              className={`relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-4 pb-14 sm:px-8 ${
+                zoom > 1.001
+                  ? isPanning
+                    ? 'cursor-grabbing touch-none select-none'
+                    : 'cursor-grab touch-none select-none'
+                  : ''
+              }`}
+            >
+              <div
+                style={
+                  Math.abs(zoom - 1) > 0.001 || pan.x !== 0 || pan.y !== 0
+                    ? {
+                        transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
+                        transition: isPanning ? 'none' : 'transform 120ms cubic-bezier(0.16, 1, 0.3, 1)',
+                      }
+                    : undefined
+                }
+                className="flex h-full max-h-[60vh] w-full items-center justify-center lg:max-h-[70vh]"
+              >
+                <PortraitImage
+                  src={getImageUrl(activeImg)}
+                  alt={face.name}
+                  fallbackTitle={face.name}
+                  className="flex h-full w-full items-center justify-center rounded-lg bg-transparent"
+                  imgClassName={`max-h-full max-w-full rounded-lg object-contain ${
+                    zoom > 1.001
+                      ? 'pointer-events-none select-none'
+                      : 'cursor-grab active:cursor-grabbing'
+                  }`}
+                  draggable={zoom <= 1.001 && Boolean(activeImg && getImageUrl(activeImg))}
+                  onDragStart={(e) => {
+                    if (!activeImg || zoom > 1.001) return;
+                    internalDragRef.current = true;
+                    e.stopPropagation();
+                    prepareImageDragOut(e.dataTransfer, getImageUrl(activeImg), activeImg.fileName);
+                  }}
+                  onDragEnd={() => {
+                    internalDragRef.current = false;
+                  }}
+                />
+              </div>
 
               {face.images.length > 1 && (
                 <>
@@ -394,7 +613,7 @@ export function FaceDetailModal({
                       setActiveIndex((i) => (i - 1 + face.images.length) % face.images.length)
                     }
                     aria-label="上一张"
-                    className="absolute left-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#E5E3DC] bg-white/95 text-[#244C7E] transition-colors hover:bg-white"
+                    className="absolute left-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#E5E3DC] bg-white/95 text-[#244C7E] transition-colors hover:bg-white"
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </button>
@@ -402,11 +621,59 @@ export function FaceDetailModal({
                     type="button"
                     onClick={() => setActiveIndex((i) => (i + 1) % face.images.length)}
                     aria-label="下一张"
-                    className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#E5E3DC] bg-white/95 text-[#244C7E] transition-colors hover:bg-white"
+                    className="absolute right-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#E5E3DC] bg-white/95 text-[#244C7E] transition-colors hover:bg-white"
                   >
                     <ChevronRight className="h-4 w-4" />
                   </button>
                 </>
+              )}
+
+              {/* Zoom & Fullscreen Floating Toolbar */}
+              {activeImg && getImageUrl(activeImg) && (
+                <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-[#E5E3DC] bg-white/95 px-1.5 py-1 shadow-sm backdrop-blur-sm">
+                  <button
+                    type="button"
+                    onClick={() => applyZoom((z) => z - ZOOM_STEP)}
+                    disabled={zoom <= MIN_ZOOM}
+                    aria-label="缩小图片"
+                    title="缩小 (-)"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#595650] transition-colors hover:bg-[#F0EFEA] hover:text-[#244C7E] disabled:opacity-35"
+                  >
+                    <ZoomOut className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={resetZoom}
+                    title={zoom === 1 ? '滚轮或双击图片可放大细节' : '点击重置为 100% (快捷键 0)'}
+                    className={`min-w-[46px] rounded-full px-1.5 py-1 text-center font-mono text-[11px] tabular-nums transition-colors ${
+                      zoom !== 1
+                        ? 'font-medium text-[#244C7E] hover:bg-[#F0EFEA]'
+                        : 'text-[#595650] hover:bg-[#F0EFEA]'
+                    }`}
+                  >
+                    {Math.round(zoom * 100)}%
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyZoom((z) => z + ZOOM_STEP)}
+                    disabled={zoom >= MAX_ZOOM}
+                    aria-label="放大图片"
+                    title="放大 (+)"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#595650] transition-colors hover:bg-[#F0EFEA] hover:text-[#244C7E] disabled:opacity-35"
+                  >
+                    <ZoomIn className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  </button>
+                  <span aria-hidden="true" className="mx-0.5 h-3.5 w-px bg-[#E5E3DC]" />
+                  <button
+                    type="button"
+                    onClick={() => setFullscreen(true)}
+                    aria-label="全屏查看大图"
+                    title="全屏看图"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#595650] transition-colors hover:bg-[#F0EFEA] hover:text-[#244C7E]"
+                  >
+                    <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  </button>
+                </div>
               )}
             </div>
 
@@ -700,6 +967,197 @@ export function FaceDetailModal({
           </div>
         </div>
       </div>
+
+      {fullscreen && activeImg && (
+        <div
+          className="fixed inset-0 z-50 flex flex-col bg-[#1E2E42]/92 backdrop-blur-md"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${face.name} 全屏大图`}
+          onClick={() => setFullscreen(false)}
+        >
+          {/* Fullscreen Top Bar */}
+          <div
+            className="flex items-center justify-between gap-4 px-5 py-3.5 text-white/90"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex min-w-0 items-center gap-2 text-xs tabular-nums">
+              <span className="font-medium text-white">{face.name}</span>
+              <span aria-hidden="true" className="text-white/40">
+                ·
+              </span>
+              <span className="text-white/75">
+                {activeIndex + 1} / {face.images.length}
+              </span>
+              <span aria-hidden="true" className="text-white/40">
+                ·
+              </span>
+              <span className="truncate font-mono text-[11px] text-white/75">
+                {activeImg.fileName}
+              </span>
+              {activeFileSizeLabel && (
+                <>
+                  <span aria-hidden="true" className="text-white/40">
+                    ·
+                  </span>
+                  <span className="shrink-0 font-mono text-[11px] text-white/75">
+                    {activeFileSizeLabel}
+                  </span>
+                </>
+              )}
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              {onCopyImage && (
+                <button
+                  type="button"
+                  onClick={() => void onCopyImage(activeImg)}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 text-xs font-medium text-white transition-colors hover:bg-white/20"
+                >
+                  <ImageIcon className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  复制图
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setFullscreen(false)}
+                aria-label="退出全屏"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 text-xs font-medium text-white transition-colors hover:bg-white/20"
+              >
+                <Minimize2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                退出全屏
+              </button>
+            </div>
+          </div>
+
+          {/* Fullscreen Zoom & Pan Viewport */}
+          <div
+            ref={fullscreenViewportRef}
+            onClick={(e) => e.stopPropagation()}
+            onPointerDown={handleViewportPointerDown}
+            onPointerMove={handleViewportPointerMove}
+            onPointerUp={handleViewportPointerEnd}
+            onPointerCancel={handleViewportPointerEnd}
+            onDoubleClick={handleViewportDoubleClick}
+            className={`relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-4 py-2 sm:px-12 ${
+              zoom > 1.001
+                ? isPanning
+                  ? 'cursor-grabbing touch-none select-none'
+                  : 'cursor-grab touch-none select-none'
+                : 'cursor-zoom-in'
+            }`}
+          >
+            <div
+              style={
+                Math.abs(zoom - 1) > 0.001 || pan.x !== 0 || pan.y !== 0
+                  ? {
+                      transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
+                      transition: isPanning ? 'none' : 'transform 120ms cubic-bezier(0.16, 1, 0.3, 1)',
+                    }
+                  : undefined
+              }
+              className="flex h-full w-full items-center justify-center"
+            >
+              <PortraitImage
+                src={getImageUrl(activeImg)}
+                alt={face.name}
+                fallbackTitle={face.name}
+                className="flex h-full w-full items-center justify-center bg-transparent"
+                imgClassName={`max-h-full max-w-full rounded-lg object-contain ${
+                  zoom > 1.001 ? 'pointer-events-none select-none' : ''
+                }`}
+                draggable={zoom <= 1.001 && Boolean(getImageUrl(activeImg))}
+                onDragStart={(e) => {
+                  if (zoom > 1.001) return;
+                  e.stopPropagation();
+                  prepareImageDragOut(e.dataTransfer, getImageUrl(activeImg), activeImg.fileName);
+                }}
+              />
+            </div>
+
+            {face.images.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setActiveIndex((i) => (i - 1 + face.images.length) % face.images.length)
+                  }
+                  aria-label="上一张"
+                  className="absolute left-4 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-white/15 text-white backdrop-blur-sm transition-colors hover:bg-white/25"
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveIndex((i) => (i + 1) % face.images.length)}
+                  aria-label="下一张"
+                  className="absolute right-4 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-white/15 text-white backdrop-blur-sm transition-colors hover:bg-white/25"
+                >
+                  <ChevronRight className="h-5 w-5" />
+                </button>
+              </>
+            )}
+          </div>
+
+          {/* Fullscreen Bottom Zoom Toolbar */}
+          <div
+            className="flex items-center justify-center px-4 pb-5 pt-2"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-1 rounded-full border border-white/20 bg-white/95 px-2.5 py-1.5 shadow-lg">
+              <button
+                type="button"
+                onClick={() => applyZoom((z) => z - ZOOM_STEP)}
+                disabled={zoom <= MIN_ZOOM}
+                aria-label="缩小图片"
+                title="缩小 (-)"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#595650] transition-colors hover:bg-[#F0EFEA] hover:text-[#244C7E] disabled:opacity-35"
+              >
+                <ZoomOut className="h-4 w-4" strokeWidth={1.75} />
+              </button>
+              <button
+                type="button"
+                onClick={resetZoom}
+                title="恢复 100%"
+                className="min-w-[52px] rounded-full px-2 py-1 text-center font-mono text-xs font-medium text-[#244C7E] tabular-nums transition-colors hover:bg-[#F0EFEA]"
+              >
+                {Math.round(zoom * 100)}%
+              </button>
+              <button
+                type="button"
+                onClick={() => applyZoom((z) => z + ZOOM_STEP)}
+                disabled={zoom >= MAX_ZOOM}
+                aria-label="放大图片"
+                title="放大 (+)"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#595650] transition-colors hover:bg-[#F0EFEA] hover:text-[#244C7E] disabled:opacity-35"
+              >
+                <ZoomIn className="h-4 w-4" strokeWidth={1.75} />
+              </button>
+              <span aria-hidden="true" className="mx-1 h-4 w-px bg-[#E5E3DC]" />
+              <button
+                type="button"
+                onClick={() => (Math.abs(zoom - 2) < 0.01 ? resetZoom() : applyZoom(2))}
+                className={`rounded-full px-2.5 py-1 font-mono text-[11px] font-medium transition-colors ${
+                  Math.abs(zoom - 2) < 0.01
+                    ? 'bg-[#244C7E] text-white'
+                    : 'text-[#595650] hover:bg-[#F0EFEA] hover:text-[#244C7E]'
+                }`}
+              >
+                200%
+              </button>
+              <button
+                type="button"
+                onClick={resetZoom}
+                disabled={zoom === 1 && pan.x === 0 && pan.y === 0}
+                aria-label="重置缩放"
+                title="重置 (0)"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#595650] transition-colors hover:bg-[#F0EFEA] hover:text-[#244C7E] disabled:opacity-35"
+              >
+                <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <ConfirmDialog
         open={confirmDeleteOpen}

@@ -124,7 +124,7 @@ export function FaceCard({
               aria-label={selected ? `取消选择 ${face.name}` : `选择 ${face.name}`}
               className={`absolute right-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-full border transition-colors ${
                 selected
-                  ? 'border-[#244C7E] bg-[#244C7E]text-white'
+                  ? 'border-[#244C7E] bg-[#244C7E] text-white'
                   : 'border-[#C9C6BC] bg-white/95 text-transparent hover:border-[#244C7E]'
               }`}
             >

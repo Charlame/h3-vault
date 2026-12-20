@@ -117,7 +117,7 @@ export function PairingsView({
           type="button"
           onClick={openCreate}
           disabled={faces.length === 0 || skills.length === 0}
-          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#244C7E]text-white whitespace-nowrap transition-colors hover:bg-[#1B3B63] disabled:opacity-40"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#244C7E] px-4 text-xs font-medium text-white whitespace-nowrap transition-colors hover:bg-[#1B3B63] disabled:opacity-40"
         >
           <Plus className="h-3.5 w-3.5" strokeWidth={2} />
           新建组合
@@ -136,7 +136,7 @@ export function PairingsView({
             <button
               type="button"
               onClick={openCreate}
-              className="mt-6 h-9 rounded-full bg-[#244C7E]text-white hover:bg-[#1B3B63]"
+              className="mt-6 h-9 rounded-full bg-[#244C7E] px-5 text-xs font-medium text-white hover:bg-[#1B3B63]"
             >
               创建第一个组合
             </button>
@@ -251,7 +251,7 @@ export function PairingsView({
                           `已复制「${pair.name}」完整配方`
                         )
                       }
-                      className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#244C7E]text-white whitespace-nowrap transition-colors hover:bg-[#1B3B63]"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#244C7E] px-3.5 text-xs font-medium text-white whitespace-nowrap transition-colors hover:bg-[#1B3B63]"
                     >
                       <Copy className="h-3 w-3" />
                       合并复制配方

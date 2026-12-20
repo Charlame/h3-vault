@@ -242,7 +242,7 @@ export function FacesGalleryView({
               onClick={() => (organizeMode ? exitOrganizeMode() : setOrganizeMode(true))}
               className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-4 text-xs font-medium whitespace-nowrap transition-colors ${
                 organizeMode
-                  ? 'border-[#244C7E] bg-[#244C7E]text-white'
+                  ? 'border-[#244C7E] bg-[#244C7E] text-white'
                   : 'border-[#E5E3DC] bg-white text-[#595650] hover:border-[#C9C6BC] hover:text-[#244C7E]'
               }`}
             >
@@ -261,7 +261,7 @@ export function FacesGalleryView({
           <button
             type="button"
             onClick={() => onOpenCreate(defaultAddCategory)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#244C7E]text-white whitespace-nowrap transition-colors hover:bg-[#1B3B63]"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#244C7E] px-4 text-xs font-medium text-white whitespace-nowrap transition-colors hover:bg-[#1B3B63]"
           >
             <Plus className="h-3.5 w-3.5" strokeWidth={2} />
             {createLabel}
@@ -339,7 +339,7 @@ export function FacesGalleryView({
             <button
               type="submit"
               disabled={selectedIds.length < 2 || merging}
-              className="inline-flex h-8 items-center gap-1 rounded-full bg-[#244C7E]text-white whitespace-nowrap transition-colors hover:bg-[#1B3B63] disabled:opacity-40"
+              className="inline-flex h-8 items-center gap-1 rounded-full bg-[#244C7E] px-3.5 text-xs font-medium text-white whitespace-nowrap transition-colors hover:bg-[#1B3B63] disabled:opacity-40"
             >
               <FolderPlus className="h-3.5 w-3.5" strokeWidth={1.75} />
               合并归组
@@ -408,7 +408,7 @@ export function FacesGalleryView({
             onClick={() => setOnlyFav((v) => !v)}
             className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium whitespace-nowrap transition-colors ${
               onlyFav
-                ? 'border-[#244C7E] bg-[#244C7E]text-white'
+                ? 'border-[#244C7E] bg-[#244C7E] text-white'
                 : 'border-[#E5E3DC] bg-white text-[#595650] hover:border-[#C9C6BC] hover:text-[#244C7E]'
             }`}
           >
@@ -515,7 +515,7 @@ export function FacesGalleryView({
               <button
                 type="button"
                 onClick={() => onOpenCreate(defaultAddCategory)}
-                className="h-9 rounded-full bg-[#244C7E]text-white hover:bg-[#1B3B63]"
+                className="h-9 rounded-full bg-[#244C7E] px-5 text-xs font-medium text-white hover:bg-[#1B3B63]"
               >
                 {createLabel}
               </button>

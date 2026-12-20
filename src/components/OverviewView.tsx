@@ -223,7 +223,7 @@ export function OverviewView({
               <button
                 type="button"
                 onClick={() => onOpenCreateFace('character')}
-                className="h-9 rounded-full bg-[#244C7E]text-white transition-colors hover:bg-[#1B3B63]"
+                className="h-9 rounded-full bg-[#244C7E] px-5 text-xs font-medium text-white transition-colors hover:bg-[#1B3B63]"
               >
                 添加第一张参考图
               </button>
