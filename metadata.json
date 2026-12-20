@@ -1,0 +1,6 @@
+{
+  "name": "H3 Vault",
+  "description": "Minimax H3 与 H3 Image 本地脸库与 Skills 可视化资产画廊，支持直连本地文件夹读写与备份导出。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

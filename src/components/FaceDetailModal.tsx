@@ -1,0 +1,523 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Heart,
+  Link2,
+  Pencil,
+  Plus,
+  Star,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
+import type { FaceAsset, FaceImage, PairingAsset, SkillAsset } from '../types/vault';
+import { formatCombinedPrompt } from '../lib/storage';
+import { PortraitImage } from './PortraitImage';
+import { ConfirmDialog } from './ConfirmDialog';
+
+interface FaceDetailModalProps {
+  face: FaceAsset | null;
+  skills: SkillAsset[];
+  pairings: PairingAsset[];
+  getImageUrl: (img: FaceImage | undefined) => string | undefined;
+  onClose: () => void;
+  onEdit: (face: FaceAsset) => void;
+  onDelete: (faceId: string) => void;
+  onToggleFavorite: (faceId: string) => void;
+  onAddRefImages: (faceId: string, files: File[]) => void;
+  onSetCover: (faceId: string, imageId: string) => void;
+  onRemoveImage: (faceId: string, imageId: string) => void;
+  onCopyText: (text: string, label?: string) => void;
+  onOpenSkill: (skillId: string) => void;
+  onCreatePairing: (faceId: string, skillIds: string[], name: string) => void;
+  onDeletePairing: (pairId: string) => void;
+}
+
+export function FaceDetailModal({
+  face,
+  skills,
+  pairings,
+  getImageUrl,
+  onClose,
+  onEdit,
+  onDelete,
+  onToggleFavorite,
+  onAddRefImages,
+  onSetCover,
+  onRemoveImage,
+  onCopyText,
+  onOpenSkill,
+  onCreatePairing,
+  onDeletePairing,
+}: FaceDetailModalProps) {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [dragOver, setDragOver] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [bindingSkillId, setBindingSkillId] = useState('');
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!face) return;
+    const coverIdx = face.images.findIndex((i) => i.isCover);
+    setActiveIndex(coverIdx >= 0 ? coverIdx : 0);
+    setBindingSkillId('');
+  }, [face?.id]);
+
+  useEffect(() => {
+    if (!face) return;
+    if (activeIndex >= face.images.length && face.images.length > 0) {
+      setActiveIndex(face.images.length - 1);
+    }
+  }, [face, activeIndex]);
+
+  useEffect(() => {
+    if (!face) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (confirmDeleteOpen) return;
+      if (e.key === 'Escape') onClose();
+      if (e.key === 'ArrowRight' && face.images.length > 1) {
+        setActiveIndex((i) => (i + 1) % face.images.length);
+      }
+      if (e.key === 'ArrowLeft' && face.images.length > 1) {
+        setActiveIndex((i) => (i - 1 + face.images.length) % face.images.length);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [face, confirmDeleteOpen, onClose]);
+
+  if (!face) return null;
+
+  const activeImg = face.images[activeIndex] || face.images[0];
+  const relatedPairings = pairings.filter((p) => p.faceId === face.id);
+
+  const handleFiles = (files: FileList | null) => {
+    if (!files) return;
+    const valid = Array.from(files).filter((f) => f.type.startsWith('image/'));
+    if (valid.length > 0) {
+      onAddRefImages(face.id, valid);
+    }
+  };
+
+  const handleQuickBind = () => {
+    if (!bindingSkillId) return;
+    const skill = skills.find((s) => s.id === bindingSkillId);
+    if (!skill) return;
+    onCreatePairing(face.id, [skill.id], `${face.name.split('·')[0].trim()} · ${skill.name}`);
+    setBindingSkillId('');
+  };
+
+  const paramRows = [
+    { label: '模型版本', value: face.params.modelVersion || face.model },
+    { label: 'Seed', value: face.params.seed || '—' },
+    { label: 'CFG', value: face.params.cfg ? String(face.params.cfg) : '—' },
+    { label: 'Steps', value: face.params.steps ? String(face.params.steps) : '—' },
+    {
+      label: '分辨率',
+      value:
+        face.params.width && face.params.height
+          ? `${face.params.width} × ${face.params.height}`
+          : '—',
+    },
+    { label: '采样器', value: face.params.sampler || '—' },
+  ];
+
+  return (
+    <>
+      <div
+        className="fixed inset-0 z-40 flex items-center justify-center bg-black/55 p-0 backdrop-blur-[2px] sm:p-5"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${face.name} 详情`}
+        onClick={onClose}
+      >
+        <div
+          className="relative flex h-full w-full max-w-[1200px] flex-col overflow-hidden bg-white sm:h-[90vh] sm:rounded-2xl sm:border sm:border-[#E4E4E7] lg:flex-row"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* Left: High-res Gallery Lightbox */}
+          <div
+            className={`relative flex flex-1 flex-col bg-[#F4F4F5] transition-colors ${
+              dragOver ? 'ring-2 ring-inset ring-[#2563EB]' : ''
+            }`}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragOver(true);
+            }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragOver(false);
+              handleFiles(e.dataTransfer.files);
+            }}
+          >
+            {/* Top floating bar inside image area */}
+            <div className="flex items-center justify-between px-4 py-3 sm:px-5">
+              <div className="text-xs text-[#52525B] tabular-nums">
+                {face.images.length > 0
+                  ? `${activeIndex + 1} / ${face.images.length} · ${activeImg?.label || activeImg?.fileName}`
+                  : '暂无图片'}
+              </div>
+              <div className="flex items-center gap-1.5">
+                {activeImg && !activeImg.isCover && (
+                  <button
+                    type="button"
+                    onClick={() => onSetCover(face.id, activeImg.id)}
+                    className="inline-flex h-8 items-center gap-1 rounded-md border border-[#E4E4E7] bg-white px-2.5 text-xs font-medium text-[#18181B] transition-colors hover:border-[#A1A1AA]"
+                  >
+                    <Star className="h-3 w-3" strokeWidth={1.75} />
+                    设为封面
+                  </button>
+                )}
+                {activeImg && face.images.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => onRemoveImage(face.id, activeImg.id)}
+                    aria-label="移除当前参考图"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#E4E4E7] bg-white text-[#71717A] transition-colors hover:border-[#DC2626] hover:text-[#DC2626]"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="关闭灯箱"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#E4E4E7] bg-white text-[#18181B] transition-colors hover:bg-[#FAFAFA] lg:hidden"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Main Image Frame */}
+            <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 pb-4 sm:px-8">
+              <PortraitImage
+                src={getImageUrl(activeImg)}
+                alt={face.name}
+                fallbackTitle={face.name}
+                className="flex h-full max-h-[60vh] w-full items-center justify-center rounded-lg bg-transparent lg:max-h-[70vh]"
+                imgClassName="max-h-full max-w-full rounded-lg object-contain"
+              />
+
+              {face.images.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setActiveIndex((i) => (i - 1 + face.images.length) % face.images.length)
+                    }
+                    aria-label="上一张"
+                    className="absolute left-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#E4E4E7] bg-white/90 text-[#18181B] transition-colors hover:bg-white"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveIndex((i) => (i + 1) % face.images.length)}
+                    aria-label="下一张"
+                    className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#E4E4E7] bg-white/90 text-[#18181B] transition-colors hover:bg-white"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </>
+              )}
+            </div>
+
+            {/* Multi-image Thumbnail Strip */}
+            <div className="flex items-center gap-2.5 overflow-x-auto border-t border-[#E4E4E7] bg-white/70 px-4 py-3 sm:px-5">
+              {face.images.map((img, idx) => (
+                <button
+                  key={img.id}
+                  type="button"
+                  onClick={() => setActiveIndex(idx)}
+                  className={`relative h-16 w-12 shrink-0 overflow-hidden rounded-md border transition-all ${
+                    idx === activeIndex
+                      ? 'border-[#18181B] ring-1 ring-[#18181B]'
+                      : 'border-[#E4E4E7] opacity-75 hover:opacity-100'
+                  }`}
+                  aria-label={`切换到 ${img.label}`}
+                >
+                  <PortraitImage
+                    src={getImageUrl(img)}
+                    alt={img.label}
+                    className="h-full w-full"
+                  />
+                  {img.isCover && (
+                    <span className="absolute bottom-0 inset-x-0 bg-black/65 py-0.5 text-center text-[9px] font-medium text-white">
+                      封面
+                    </span>
+                  )}
+                </button>
+              ))}
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={(e) => {
+                  handleFiles(e.target.files);
+                  e.target.value = '';
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="flex h-16 w-14 shrink-0 flex-col items-center justify-center gap-1 rounded-md border border-dashed border-[#A1A1AA] bg-white text-[#52525B] transition-colors hover:border-[#18181B] hover:text-[#18181B]"
+              >
+                <Upload className="h-3.5 w-3.5" strokeWidth={1.75} />
+                <span className="text-[10px]">加图</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Right: Metadata, Params, Prompt & Linked Skills */}
+          <div className="flex w-full shrink-0 flex-col border-t border-[#E4E4E7] bg-white lg:w-[430px] lg:border-l lg:border-t-0">
+            {/* Header Actions */}
+            <div className="flex items-start justify-between gap-4 border-b border-[#E4E4E7] px-6 py-5">
+              <div className="min-w-0">
+                <h2 className="truncate text-xl font-semibold tracking-tight text-[#18181B]">
+                  {face.name}
+                </h2>
+                <div className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-[#71717A]">
+                  <span>{face.model}</span>
+                  {face.tags.length > 0 && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span>{face.tags.join(' / ')}</span>
+                    </>
+                  )}
+                </div>
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => onToggleFavorite(face.id)}
+                  aria-label={face.favorite ? '取消收藏' : '收藏'}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#52525B] transition-colors hover:bg-[#F4F4F5] hover:text-[#18181B]"
+                >
+                  <Heart
+                    className={`h-4 w-4 ${face.favorite ? 'fill-[#18181B] text-[#18181B]' : ''}`}
+                    strokeWidth={1.75}
+                  />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onEdit(face)}
+                  aria-label="编辑脸型资产"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#52525B] transition-colors hover:bg-[#F4F4F5] hover:text-[#18181B]"
+                >
+                  <Pencil className="h-4 w-4" strokeWidth={1.75} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteOpen(true)}
+                  aria-label="删除脸型资产"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#71717A] transition-colors hover:bg-[#FEF2F2] hover:text-[#DC2626]"
+                >
+                  <Trash2 className="h-4 w-4" strokeWidth={1.75} />
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="关闭"
+                  className="ml-1 hidden h-8 w-8 items-center justify-center rounded-md text-[#52525B] transition-colors hover:bg-[#F4F4F5] hover:text-[#18181B] lg:inline-flex"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Scrollable Body */}
+            <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
+              {/* Notes */}
+              {face.notes && (
+                <section>
+                  <h3 className="text-xs font-medium text-[#71717A]">备注</h3>
+                  <p className="mt-1.5 text-[13px] leading-relaxed text-[#27272A]">
+                    {face.notes}
+                  </p>
+                </section>
+              )}
+
+              {/* Prompt */}
+              <section>
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-medium text-[#71717A]">正向提示词 Prompt</h3>
+                  <button
+                    type="button"
+                    onClick={() => onCopyText(face.params.prompt, '已复制正向 Prompt')}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[#18181B] hover:text-[#2563EB]"
+                  >
+                    <Copy className="h-3 w-3" />
+                    复制
+                  </button>
+                </div>
+                <div className="mt-2 rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] p-3 font-mono text-[12px] leading-relaxed text-[#27272A]">
+                  {face.params.prompt || <span className="text-[#A1A1AA]">未记录提示词</span>}
+                </div>
+              </section>
+
+              {/* Negative Prompt */}
+              {face.params.negativePrompt && (
+                <section>
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xs font-medium text-[#71717A]">负向提示词</h3>
+                    <button
+                      type="button"
+                      onClick={() => onCopyText(face.params.negativePrompt, '已复制负向 Prompt')}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[#52525B] hover:text-[#18181B]"
+                    >
+                      <Copy className="h-3 w-3" />
+                      复制
+                    </button>
+                  </div>
+                  <div className="mt-2 rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] p-3 font-mono text-[11px] leading-relaxed text-[#52525B]">
+                    {face.params.negativePrompt}
+                  </div>
+                </section>
+              )}
+
+              {/* Generation Params */}
+              <section>
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-medium text-[#71717A]">生成参数</h3>
+                  {face.params.seed && (
+                    <button
+                      type="button"
+                      onClick={() => onCopyText(face.params.seed, `已复制 Seed：${face.params.seed}`)}
+                      className="text-xs font-medium text-[#52525B] hover:text-[#18181B]"
+                    >
+                      复制 Seed
+                    </button>
+                  )}
+                </div>
+                <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-[#E4E4E7] pt-3">
+                  {paramRows.map((row) => (
+                    <div key={row.label}>
+                      <dt className="text-[11px] text-[#71717A]">{row.label}</dt>
+                      <dd className="mt-0.5 truncate font-mono text-[12px] text-[#18181B] tabular-nums">
+                        {row.value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+
+              {/* Linked Skills / Pairings */}
+              <section className="border-t border-[#E4E4E7] pt-5">
+                <h3 className="text-xs font-medium text-[#71717A]">已绑定的 Skill 组合</h3>
+
+                {relatedPairings.length === 0 ? (
+                  <p className="mt-2 text-xs text-[#A1A1AA]">
+                    还没有绑定常用 Skill，可在下方快速关联。
+                  </p>
+                ) : (
+                  <div className="mt-2.5 divide-y divide-[#F4F4F5]">
+                    {relatedPairings.map((pair) => {
+                      const linkedSkills = pair.skillIds
+                        .map((id) => skills.find((s) => s.id === id))
+                        .filter((s): s is SkillAsset => Boolean(s));
+                      return (
+                        <div key={pair.id} className="flex items-center justify-between gap-2 py-2.5">
+                          <div className="min-w-0">
+                            <div className="truncate text-[13px] font-medium text-[#18181B]">
+                              {pair.name}
+                            </div>
+                            <div className="mt-0.5 flex flex-wrap gap-x-2 text-[11px] text-[#71717A]">
+                              {linkedSkills.map((sk) => (
+                                <button
+                                  key={sk.id}
+                                  type="button"
+                                  onClick={() => onOpenSkill(sk.id)}
+                                  className="underline decoration-[#D4D4D8] underline-offset-2 hover:text-[#2563EB]"
+                                >
+                                  {sk.name}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onCopyText(
+                                  formatCombinedPrompt(face, linkedSkills),
+                                  `已复制「${pair.name}」配方`
+                                )
+                              }
+                              className="inline-flex h-7 items-center gap-1 rounded border border-[#E4E4E7] px-2 text-[11px] font-medium text-[#18181B] hover:border-[#A1A1AA]"
+                            >
+                              <Copy className="h-3 w-3" />
+                              合并复制
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onDeletePairing(pair.id)}
+                              aria-label="解除绑定"
+                              className="inline-flex h-7 w-7 items-center justify-center rounded text-[#A1A1AA] hover:text-[#DC2626]"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {skills.length > 0 && (
+                  <div className="mt-3 flex items-center gap-2">
+                    <div className="relative flex-1">
+                      <Link2 className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A1A1AA]" />
+                      <select
+                        value={bindingSkillId}
+                        onChange={(e) => setBindingSkillId(e.target.value)}
+                        aria-label="选择要绑定的 Skill"
+                        className="h-9 w-full rounded-lg border border-[#E4E4E7] bg-white pl-8 pr-2 text-xs text-[#18181B] focus:border-[#18181B] focus:outline-none"
+                      >
+                        <option value="">选择 Skill 快速绑定…</option>
+                        {skills.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.name}（{s.category}）
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleQuickBind}
+                      disabled={!bindingSkillId}
+                      className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-[#E4E4E7] bg-white px-3 text-xs font-medium text-[#18181B] transition-colors hover:border-[#A1A1AA] disabled:opacity-40"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      绑定
+                    </button>
+                  </div>
+                )}
+              </section>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <ConfirmDialog
+        open={confirmDeleteOpen}
+        title="删除脸型资产"
+        description={`确定删除「${face.name}」吗？其 ${face.images.length} 张参考图和关联配对也会一并移除。`}
+        confirmLabel="确认删除"
+        destructive
+        onCancel={() => setConfirmDeleteOpen(false)}
+        onConfirm={() => {
+          setConfirmDeleteOpen(false);
+          onDelete(face.id);
+          onClose();
+        }}
+      />
+    </>
+  );
+}

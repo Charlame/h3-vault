@@ -1,0 +1,1158 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type {
+  FaceAsset,
+  FaceImage,
+  PairingAsset,
+  SkillAsset,
+  SyncState,
+  VaultManifest,
+} from '../types/vault';
+import { createSeedVault, DEFAULT_SKILL_CATEGORIES } from '../data/seedVault';
+import {
+  clearBlobsInIdb,
+  copyToClipboard,
+  createFaceFromImageFile,
+  deleteBlobFromIdb,
+  detectFsCapabilities,
+  exportVaultZip,
+  getBlobFromIdb,
+  getExtension,
+  importFromFileList,
+  importVaultBackupFile,
+  isImageFileName,
+  isSkillFileName,
+  loadDirHandleFromIdb,
+  loadManifestFromIdb,
+  loadVaultFromDirectory,
+  mergeVaults,
+  parseSkillFromMarkdown,
+  promptDirectoryPicker,
+  readImageFromDirectory,
+  removeImageFromDirectory,
+  removeSkillFromDirectory,
+  sanitizeFileName,
+  saveBlobToIdb,
+  saveDirHandleToIdb,
+  saveManifestToIdb,
+  triggerDownloadBlob,
+  uid,
+  verifyDirPermission,
+  writeImageToDirectory,
+  writeManifestToDirectory,
+  writeSkillToDirectory,
+  type FileSystemDirectoryHandleLike,
+} from '../lib/storage';
+
+export interface ToastMessage {
+  id: number;
+  text: string;
+  tone: 'neutral' | 'error';
+}
+
+export interface SaveFaceInput {
+  id?: string;
+  name: string;
+  model: FaceAsset['model'];
+  tags: string[];
+  notes: string;
+  favorite: boolean;
+  params: FaceAsset['params'];
+  existingImages: FaceImage[];
+  newFiles: { file: File; label: string; isCover: boolean }[];
+  removedImages?: FaceImage[];
+}
+
+export function useVault() {
+  const [manifest, setManifest] = useState<VaultManifest>(() => createSeedVault());
+  const [ready, setReady] = useState(false);
+  const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  const dirHandleRef = useRef<FileSystemDirectoryHandleLike | null>(null);
+  const objectUrlsRef = useRef<Map<string, string>>(new Map());
+  const toastTimerRef = useRef<number | null>(null);
+
+  const capabilities = useMemo(() => detectFsCapabilities(), []);
+
+  const [syncState, setSyncState] = useState<SyncState>({
+    mode: 'sample',
+    directoryName: null,
+    lastSyncedAt: null,
+    permissionNeeded: false,
+    fsApiSupported: capabilities.fsApiSupported,
+    inSandboxedIframe: capabilities.inSandboxedIframe,
+    error: null,
+    busy: false,
+  });
+
+  const showToast = useCallback((text: string, tone: 'neutral' | 'error' = 'neutral') => {
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    setToast({ id: Date.now(), text, tone });
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+    }, 2400);
+  }, []);
+
+  const registerBlobUrl = useCallback((imageId: string, blob: Blob) => {
+    const prev = objectUrlsRef.current.get(imageId);
+    if (prev) {
+      URL.revokeObjectURL(prev);
+    }
+    const url = URL.createObjectURL(blob);
+    objectUrlsRef.current.set(imageId, url);
+    setImageUrls((curr) => ({ ...curr, [imageId]: url }));
+    return url;
+  }, []);
+
+  const revokeBlobUrl = useCallback((imageId: string) => {
+    const prev = objectUrlsRef.current.get(imageId);
+    if (prev) {
+      URL.revokeObjectURL(prev);
+      objectUrlsRef.current.delete(imageId);
+      setImageUrls((curr) => {
+        const next = { ...curr };
+        delete next[imageId];
+        return next;
+      });
+    }
+  }, []);
+
+  // Hydrate image URLs for a manifest from IndexedDB or staticUrl
+  const hydrateImageUrls = useCallback(
+    async (m: VaultManifest, blobsMap?: Map<string, Blob>) => {
+      const nextMap: Record<string, string> = {};
+      for (const face of m.faces) {
+        for (const img of face.images) {
+          if (blobsMap?.has(img.id)) {
+            const prev = objectUrlsRef.current.get(img.id);
+            if (prev) URL.revokeObjectURL(prev);
+            const url = URL.createObjectURL(blobsMap.get(img.id)!);
+            objectUrlsRef.current.set(img.id, url);
+            nextMap[img.id] = url;
+          } else if (img.staticUrl && img.source === 'static') {
+            nextMap[img.id] = img.staticUrl;
+          } else {
+            const blob = await getBlobFromIdb(img.id);
+            if (blob) {
+              const prev = objectUrlsRef.current.get(img.id);
+              if (prev) URL.revokeObjectURL(prev);
+              const url = URL.createObjectURL(blob);
+              objectUrlsRef.current.set(img.id, url);
+              nextMap[img.id] = url;
+            }
+          }
+        }
+      }
+      setImageUrls((curr) => ({ ...curr, ...nextMap }));
+    },
+    []
+  );
+
+  // Initial load from IndexedDB + check saved DirectoryHandle
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const savedManifest = await loadManifestFromIdb();
+        const savedHandle = await loadDirHandleFromIdb();
+        if (cancelled) return;
+
+        if (savedHandle) {
+          dirHandleRef.current = savedHandle;
+          const granted = await verifyDirPermission(savedHandle, false).catch(() => false);
+          if (granted) {
+            const { manifest: dirManifest, discoveredBlobs } =
+              await loadVaultFromDirectory(savedHandle);
+            if (cancelled) return;
+            setManifest(dirManifest);
+            await saveManifestToIdb(dirManifest);
+            await hydrateImageUrls(dirManifest, discoveredBlobs);
+            setSyncState((s) => ({
+              ...s,
+              mode: 'directory',
+              directoryName: savedHandle.name,
+              lastSyncedAt: new Date().toISOString(),
+              permissionNeeded: false,
+              error: null,
+            }));
+            setReady(true);
+            return;
+          }
+          // Saved handle exists but needs user gesture to re-authorize
+          if (savedManifest) {
+            setManifest(savedManifest);
+            await hydrateImageUrls(savedManifest);
+          }
+          setSyncState((s) => ({
+            ...s,
+            mode: savedManifest?.isSample ? 'sample' : 'browser',
+            directoryName: savedHandle.name,
+            permissionNeeded: true,
+            lastSyncedAt: savedManifest?.updatedAt || null,
+          }));
+          setReady(true);
+          return;
+        }
+
+        if (savedManifest) {
+          setManifest(savedManifest);
+          await hydrateImageUrls(savedManifest);
+          setSyncState((s) => ({
+            ...s,
+            mode: savedManifest.isSample ? 'sample' : 'browser',
+            lastSyncedAt: savedManifest.updatedAt,
+          }));
+        } else {
+          const seed = createSeedVault();
+          setManifest(seed);
+          await hydrateImageUrls(seed);
+        }
+      } catch {
+        const seed = createSeedVault();
+        setManifest(seed);
+        await hydrateImageUrls(seed);
+      } finally {
+        if (!cancelled) setReady(true);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      for (const url of objectUrlsRef.current.values()) {
+        URL.revokeObjectURL(url);
+      }
+      objectUrlsRef.current.clear();
+    };
+  }, [hydrateImageUrls]);
+
+  // Persist manifest changes to IDB and (if active) to connected local folder
+  const persistManifest = useCallback(async (next: VaultManifest) => {
+    const stamped: VaultManifest = {
+      ...next,
+      updatedAt: new Date().toISOString(),
+    };
+    setManifest(stamped);
+    await saveManifestToIdb(stamped).catch(() => {});
+
+    const dir = dirHandleRef.current;
+    if (dir) {
+      try {
+        const granted = await verifyDirPermission(dir, false);
+        if (granted) {
+          await writeManifestToDirectory(dir, stamped);
+          setSyncState((s) => ({
+            ...s,
+            mode: 'directory',
+            lastSyncedAt: new Date().toISOString(),
+            permissionNeeded: false,
+            error: null,
+          }));
+          return;
+        }
+        setSyncState((s) => ({ ...s, permissionNeeded: true }));
+      } catch {
+        setSyncState((s) => ({
+          ...s,
+          error: '写入本地目录失败，已暂存到浏览器本地。',
+        }));
+      }
+    } else if (!stamped.isSample) {
+      setSyncState((s) => ({
+        ...s,
+        mode: 'browser',
+        lastSyncedAt: stamped.updatedAt,
+      }));
+    }
+  }, []);
+
+  const getImageUrl = useCallback(
+    (img: FaceImage | undefined | null): string | undefined => {
+      if (!img) return undefined;
+      return imageUrls[img.id] || img.staticUrl;
+    },
+    [imageUrls]
+  );
+
+  const getBlobForImage = useCallback(async (img: FaceImage): Promise<Blob | null> => {
+    const dir = dirHandleRef.current;
+    if (dir && img.source === 'fs') {
+      const fsBlob = await readImageFromDirectory(dir, img.fileName);
+      if (fsBlob) return fsBlob;
+    }
+    const idbBlob = await getBlobFromIdb(img.id);
+    if (idbBlob) return idbBlob;
+    if (img.staticUrl) {
+      try {
+        const res = await fetch(img.staticUrl);
+        if (res.ok) return await res.blob();
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }, []);
+
+  // ---------------- Directory Sync Actions ----------------
+
+  const connectDirectory = useCallback(async () => {
+    setSyncState((s) => ({ ...s, busy: true, error: null }));
+    try {
+      const handle = await promptDirectoryPicker();
+      const granted = await verifyDirPermission(handle, true);
+      if (!granted) {
+        throw new Error('未获得文件夹读写权限，请在浏览器提示中选择允许。');
+      }
+      dirHandleRef.current = handle;
+      await saveDirHandleToIdb(handle);
+
+      const { manifest: dirManifest, discoveredBlobs, newFacesCount, newSkillsCount } =
+        await loadVaultFromDirectory(handle);
+
+      // Persist discovered blobs in IDB cache too for quick reload
+      for (const [id, blob] of discoveredBlobs.entries()) {
+        await saveBlobToIdb(id, blob).catch(() => {});
+      }
+
+      setManifest(dirManifest);
+      await saveManifestToIdb(dirManifest);
+      await hydrateImageUrls(dirManifest, discoveredBlobs);
+      await writeManifestToDirectory(handle, dirManifest);
+
+      setSyncState((s) => ({
+        ...s,
+        mode: 'directory',
+        directoryName: handle.name,
+        lastSyncedAt: new Date().toISOString(),
+        permissionNeeded: false,
+        error: null,
+        busy: false,
+      }));
+      const extra: string[] = [];
+      if (newFacesCount > 0) extra.push(`新增 ${newFacesCount} 张脸`);
+      if (newSkillsCount > 0) extra.push(`新增 ${newSkillsCount} 条 Skill`);
+      showToast(
+        extra.length > 0
+          ? `已连接「${handle.name}」，${extra.join('、')}`
+          : `已连接目录「${handle.name}」`
+      );
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.name === 'AbortError'
+            ? ''
+            : err.name === 'SecurityError'
+              ? '当前预览窗口限制了直连本地目录，请使用「导入文件夹」或「导出备份包」。'
+              : err.message
+          : '连接本地目录失败。';
+      setSyncState((s) => ({
+        ...s,
+        busy: false,
+        error: message || null,
+      }));
+      if (message) showToast(message, 'error');
+    }
+  }, [hydrateImageUrls, showToast]);
+
+  const reconnectDirectory = useCallback(async () => {
+    const handle = dirHandleRef.current;
+    if (!handle) {
+      return connectDirectory();
+    }
+    setSyncState((s) => ({ ...s, busy: true, error: null }));
+    try {
+      const granted = await verifyDirPermission(handle, true);
+      if (!granted) throw new Error('授权未通过，请重新选择目录。');
+      const { manifest: dirManifest, discoveredBlobs, newFacesCount, newSkillsCount } =
+        await loadVaultFromDirectory(handle);
+      for (const [id, blob] of discoveredBlobs.entries()) {
+        await saveBlobToIdb(id, blob).catch(() => {});
+      }
+      setManifest(dirManifest);
+      await saveManifestToIdb(dirManifest);
+      await hydrateImageUrls(dirManifest, discoveredBlobs);
+      if (newFacesCount > 0 || newSkillsCount > 0) {
+        await writeManifestToDirectory(handle, dirManifest);
+      }
+      setSyncState((s) => ({
+        ...s,
+        mode: 'directory',
+        directoryName: handle.name,
+        lastSyncedAt: new Date().toISOString(),
+        permissionNeeded: false,
+        busy: false,
+        error: null,
+      }));
+      showToast(`已重新连接「${handle.name}」`);
+    } catch (err) {
+      setSyncState((s) => ({
+        ...s,
+        busy: false,
+        error: err instanceof Error ? err.message : '重新授权失败。',
+      }));
+    }
+  }, [connectDirectory, hydrateImageUrls, showToast]);
+
+  const refreshFromDirectory = useCallback(
+    async (silent = false) => {
+      const handle = dirHandleRef.current;
+      if (!handle) return;
+      if (!silent) {
+        setSyncState((s) => ({ ...s, busy: true, error: null }));
+      }
+      try {
+        const granted = await verifyDirPermission(handle, !silent);
+        if (!granted) {
+          if (!silent) {
+            setSyncState((s) => ({ ...s, busy: false, permissionNeeded: true }));
+          }
+          return;
+        }
+        const { manifest: dirManifest, discoveredBlobs, newFacesCount, newSkillsCount } =
+          await loadVaultFromDirectory(handle);
+
+        // In silent focus-sync, only update state if new files were actually discovered
+        if (silent && newFacesCount === 0 && newSkillsCount === 0) {
+          return;
+        }
+
+        for (const [id, blob] of discoveredBlobs.entries()) {
+          await saveBlobToIdb(id, blob).catch(() => {});
+        }
+        setManifest(dirManifest);
+        await saveManifestToIdb(dirManifest);
+        await hydrateImageUrls(dirManifest, discoveredBlobs);
+        if (newFacesCount > 0 || newSkillsCount > 0) {
+          await writeManifestToDirectory(handle, dirManifest);
+        }
+        setSyncState((s) => ({
+          ...s,
+          lastSyncedAt: new Date().toISOString(),
+          busy: false,
+          permissionNeeded: false,
+        }));
+
+        if (newFacesCount > 0 || newSkillsCount > 0) {
+          const parts: string[] = [];
+          if (newFacesCount > 0) parts.push(`${newFacesCount} 张新脸`);
+          if (newSkillsCount > 0) parts.push(`${newSkillsCount} 条新 Skill`);
+          showToast(`已自动识别 ${parts.join('、')}`);
+        } else if (!silent) {
+          showToast('目录已是最新，未发现新文件');
+        }
+      } catch (err) {
+        if (!silent) {
+          setSyncState((s) => ({
+            ...s,
+            busy: false,
+            error: err instanceof Error ? err.message : '刷新失败',
+          }));
+        }
+      }
+    },
+    [hydrateImageUrls, showToast]
+  );
+
+  // Auto-scan connected local directory whenever the user switches back from Explorer
+  useEffect(() => {
+    let timer: number | null = null;
+    const onFocus = () => {
+      if (!dirHandleRef.current) return;
+      if (timer) window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        refreshFromDirectory(true);
+      }, 600);
+    };
+    window.addEventListener('focus', onFocus);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      if (timer) window.clearTimeout(timer);
+    };
+  }, [refreshFromDirectory]);
+
+  const pushCurrentToDirectory = useCallback(async () => {
+    const handle = dirHandleRef.current;
+    if (!handle) {
+      showToast('请先连接本地文件夹', 'error');
+      return;
+    }
+    setSyncState((s) => ({ ...s, busy: true, error: null }));
+    try {
+      const granted = await verifyDirPermission(handle, true);
+      if (!granted) throw new Error('未获得写入权限');
+      for (const face of manifest.faces) {
+        for (const img of face.images) {
+          const blob = await getBlobForImage(img);
+          if (blob) {
+            await writeImageToDirectory(handle, img.fileName, blob);
+          }
+        }
+      }
+      for (const skill of manifest.skills) {
+        await writeSkillToDirectory(handle, skill);
+      }
+      await writeManifestToDirectory(handle, manifest);
+      setSyncState((s) => ({
+        ...s,
+        mode: 'directory',
+        lastSyncedAt: new Date().toISOString(),
+        busy: false,
+        permissionNeeded: false,
+      }));
+      showToast('已全部同步写入本地文件夹');
+    } catch (err) {
+      setSyncState((s) => ({
+        ...s,
+        busy: false,
+        error: err instanceof Error ? err.message : '写入失败',
+      }));
+    }
+  }, [getBlobForImage, manifest, showToast]);
+
+  const disconnectDirectory = useCallback(async () => {
+    dirHandleRef.current = null;
+    await saveDirHandleToIdb(null);
+    setSyncState((s) => ({
+      ...s,
+      mode: manifest.isSample ? 'sample' : 'browser',
+      directoryName: null,
+      permissionNeeded: false,
+      error: null,
+    }));
+    showToast('已断开本地文件夹连接');
+  }, [manifest.isSample, showToast]);
+
+  const importFolderFiles = useCallback(
+    async (files: FileList | File[], mode: 'merge' | 'replace' = 'merge') => {
+      setSyncState((s) => ({ ...s, busy: true, error: null }));
+      try {
+        const { manifest: incoming, blobs } = await importFromFileList(files);
+        for (const [id, blob] of blobs.entries()) {
+          await saveBlobToIdb(id, blob);
+          registerBlobUrl(id, blob);
+        }
+        const next = mode === 'replace' ? incoming : mergeVaults(manifest.isSample ? { ...incoming, faces: [], skills: [], pairings: [] } : manifest, incoming);
+        await persistManifest({ ...next, isSample: false });
+        setSyncState((s) => ({
+          ...s,
+          mode: dirHandleRef.current ? 'directory' : 'browser',
+          busy: false,
+          lastSyncedAt: new Date().toISOString(),
+        }));
+        showToast(`已导入 ${incoming.faces.length} 张脸与 ${incoming.skills.length} 条 Skills`);
+      } catch (err) {
+        setSyncState((s) => ({
+          ...s,
+          busy: false,
+          error: err instanceof Error ? err.message : '导入文件夹失败',
+        }));
+        showToast('导入文件夹失败', 'error');
+      }
+    },
+    [manifest, persistManifest, registerBlobUrl, showToast]
+  );
+
+  const exportZipBackup = useCallback(async () => {
+    setSyncState((s) => ({ ...s, busy: true, error: null }));
+    try {
+      const zipBlob = await exportVaultZip(manifest, getBlobForImage);
+      const stamp = new Date().toISOString().slice(0, 10);
+      triggerDownloadBlob(zipBlob, `h3-vault-backup-${stamp}.zip`);
+      showToast('已导出完整 ZIP 备份包');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : '导出备份失败', 'error');
+    } finally {
+      setSyncState((s) => ({ ...s, busy: false }));
+    }
+  }, [getBlobForImage, manifest, showToast]);
+
+  const exportJsonIndex = useCallback(() => {
+    const clean: VaultManifest = {
+      ...manifest,
+      updatedAt: new Date().toISOString(),
+      isSample: false,
+    };
+    const blob = new Blob([JSON.stringify(clean, null, 2)], { type: 'application/json' });
+    const stamp = new Date().toISOString().slice(0, 10);
+    triggerDownloadBlob(blob, `vault-${stamp}.json`);
+    showToast('已导出 vault.json 索引');
+  }, [manifest, showToast]);
+
+  const importBackupFile = useCallback(
+    async (file: File, mode: 'merge' | 'replace' = 'merge') => {
+      setSyncState((s) => ({ ...s, busy: true, error: null }));
+      try {
+        const { manifest: incoming, blobs } = await importVaultBackupFile(file);
+        for (const [id, blob] of blobs.entries()) {
+          await saveBlobToIdb(id, blob);
+          registerBlobUrl(id, blob);
+        }
+        const next =
+          mode === 'replace'
+            ? incoming
+            : mergeVaults(
+                manifest.isSample ? { ...incoming, faces: [], skills: [], pairings: [] } : manifest,
+                incoming
+              );
+        await persistManifest({ ...next, isSample: false });
+        setSyncState((s) => ({
+          ...s,
+          mode: dirHandleRef.current ? 'directory' : 'browser',
+          busy: false,
+          lastSyncedAt: new Date().toISOString(),
+        }));
+        showToast('备份已恢复到当前画廊');
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : '导入备份失败';
+        setSyncState((s) => ({ ...s, busy: false, error: msg }));
+        showToast(msg, 'error');
+      }
+    },
+    [manifest, persistManifest, registerBlobUrl, showToast]
+  );
+
+  const loadSampleVault = useCallback(async () => {
+    const seed = createSeedVault();
+    await persistManifest(seed);
+    await hydrateImageUrls(seed);
+    setSyncState((s) => ({
+      ...s,
+      mode: dirHandleRef.current ? 'directory' : 'sample',
+      lastSyncedAt: seed.updatedAt,
+    }));
+    showToast('已载入示例资产');
+  }, [hydrateImageUrls, persistManifest, showToast]);
+
+  const clearAllAssets = useCallback(async () => {
+    await clearBlobsInIdb();
+    for (const url of objectUrlsRef.current.values()) {
+      URL.revokeObjectURL(url);
+    }
+    objectUrlsRef.current.clear();
+    setImageUrls({});
+    const empty: VaultManifest = {
+      schemaVersion: 1,
+      updatedAt: new Date().toISOString(),
+      isSample: false,
+      skillCategories: [...DEFAULT_SKILL_CATEGORIES],
+      faces: [],
+      skills: [],
+      pairings: [],
+    };
+    await persistManifest(empty);
+    setSyncState((s) => ({
+      ...s,
+      mode: dirHandleRef.current ? 'directory' : 'browser',
+      lastSyncedAt: empty.updatedAt,
+    }));
+    showToast('已清空当前画廊');
+  }, [persistManifest, showToast]);
+
+  // ---------------- Faces CRUD ----------------
+
+  const saveFace = useCallback(
+    async (input: SaveFaceInput): Promise<FaceAsset> => {
+      const now = new Date().toISOString();
+      const faceId = input.id || uid('face');
+      const dir = dirHandleRef.current;
+      const canWriteDir = dir ? await verifyDirPermission(dir, false).catch(() => false) : false;
+
+      // Remove deleted images
+      if (input.removedImages?.length) {
+        for (const rem of input.removedImages) {
+          await deleteBlobFromIdb(rem.id);
+          revokeBlobUrl(rem.id);
+          if (canWriteDir && dir) {
+            await removeImageFromDirectory(dir, rem.fileName);
+          }
+        }
+      }
+
+      const uploadedImages: FaceImage[] = [];
+      for (let i = 0; i < input.newFiles.length; i++) {
+        const { file, label, isCover } = input.newFiles[i];
+        const imgId = uid('img');
+        const ext = getExtension(file.name, 'jpg');
+        const fileName = `${sanitizeFileName(input.name, 'face')}_${Date.now().toString(36)}_${i + 1}.${ext}`;
+        await saveBlobToIdb(imgId, file);
+        registerBlobUrl(imgId, file);
+        if (canWriteDir && dir) {
+          await writeImageToDirectory(dir, fileName, file);
+        }
+        uploadedImages.push({
+          id: imgId,
+          fileName,
+          label: label.trim() || `参考图 ${input.existingImages.length + i + 1}`,
+          isCover,
+          source: canWriteDir ? 'fs' : 'blob',
+          addedAt: now,
+        });
+      }
+
+      const combinedImages = [...input.existingImages, ...uploadedImages];
+      // Ensure exactly one cover if images exist
+      if (combinedImages.length > 0 && !combinedImages.some((img) => img.isCover)) {
+        combinedImages[0] = { ...combinedImages[0], isCover: true };
+      }
+
+      const existing = manifest.faces.find((f) => f.id === faceId);
+      const nextFace: FaceAsset = {
+        id: faceId,
+        name: input.name.trim(),
+        model: input.model,
+        tags: input.tags,
+        notes: input.notes.trim(),
+        favorite: input.favorite,
+        images: combinedImages,
+        params: input.params,
+        createdAt: existing?.createdAt || now,
+        updatedAt: now,
+      };
+
+      const nextFaces = existing
+        ? manifest.faces.map((f) => (f.id === faceId ? nextFace : f))
+        : [nextFace, ...manifest.faces];
+
+      await persistManifest({
+        ...manifest,
+        isSample: false,
+        faces: nextFaces,
+      });
+
+      showToast(existing ? `已更新「${nextFace.name}」` : `已添加「${nextFace.name}」`);
+      return nextFace;
+    },
+    [manifest, persistManifest, registerBlobUrl, revokeBlobUrl, showToast]
+  );
+
+  const addRefImageToFace = useCallback(
+    async (faceId: string, files: File[]) => {
+      const target = manifest.faces.find((f) => f.id === faceId);
+      if (!target || files.length === 0) return;
+      const now = new Date().toISOString();
+      const dir = dirHandleRef.current;
+      const canWriteDir = dir ? await verifyDirPermission(dir, false).catch(() => false) : false;
+
+      const added: FaceImage[] = [];
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const imgId = uid('img');
+        const ext = getExtension(file.name, 'jpg');
+        const fileName = `${sanitizeFileName(target.name, 'face')}_${Date.now().toString(36)}_${i + 1}.${ext}`;
+        await saveBlobToIdb(imgId, file);
+        registerBlobUrl(imgId, file);
+        if (canWriteDir && dir) {
+          await writeImageToDirectory(dir, fileName, file);
+        }
+        added.push({
+          id: imgId,
+          fileName,
+          label: file.name.replace(/\.[^.]+$/, '') || `参考图 ${target.images.length + i + 1}`,
+          isCover: target.images.length === 0 && i === 0,
+          source: canWriteDir ? 'fs' : 'blob',
+          addedAt: now,
+        });
+      }
+
+      const nextFaces = manifest.faces.map((f) =>
+        f.id === faceId ? { ...f, images: [...f.images, ...added], updatedAt: now } : f
+      );
+      await persistManifest({ ...manifest, isSample: false, faces: nextFaces });
+      showToast(`已新增 ${added.length} 张参考图`);
+    },
+    [manifest, persistManifest, registerBlobUrl, showToast]
+  );
+
+  const setFaceCoverImage = useCallback(
+    async (faceId: string, imageId: string) => {
+      const now = new Date().toISOString();
+      const nextFaces = manifest.faces.map((f) =>
+        f.id === faceId
+          ? {
+              ...f,
+              images: f.images.map((img) => ({ ...img, isCover: img.id === imageId })),
+              updatedAt: now,
+            }
+          : f
+      );
+      await persistManifest({ ...manifest, isSample: false, faces: nextFaces });
+      showToast('已设为封面图');
+    },
+    [manifest, persistManifest, showToast]
+  );
+
+  const removeFaceImage = useCallback(
+    async (faceId: string, imageId: string) => {
+      const target = manifest.faces.find((f) => f.id === faceId);
+      const rem = target?.images.find((i) => i.id === imageId);
+      if (!target || !rem) return;
+      await deleteBlobFromIdb(rem.id);
+      revokeBlobUrl(rem.id);
+      const dir = dirHandleRef.current;
+      if (dir && (await verifyDirPermission(dir, false).catch(() => false))) {
+        await removeImageFromDirectory(dir, rem.fileName);
+      }
+      let nextImages = target.images.filter((i) => i.id !== imageId);
+      if (nextImages.length > 0 && !nextImages.some((i) => i.isCover)) {
+        nextImages = [{ ...nextImages[0], isCover: true }, ...nextImages.slice(1)];
+      }
+      const nextFaces = manifest.faces.map((f) =>
+        f.id === faceId ? { ...f, images: nextImages, updatedAt: new Date().toISOString() } : f
+      );
+      await persistManifest({ ...manifest, isSample: false, faces: nextFaces });
+      showToast('已移除参考图');
+    },
+    [manifest, persistManifest, revokeBlobUrl, showToast]
+  );
+
+  const toggleFaceFavorite = useCallback(
+    async (faceId: string) => {
+      const nextFaces = manifest.faces.map((f) =>
+        f.id === faceId ? { ...f, favorite: !f.favorite, updatedAt: new Date().toISOString() } : f
+      );
+      await persistManifest({ ...manifest, faces: nextFaces });
+    },
+    [manifest, persistManifest]
+  );
+
+  const deleteFace = useCallback(
+    async (faceId: string) => {
+      const target = manifest.faces.find((f) => f.id === faceId);
+      if (!target) return;
+      const dir = dirHandleRef.current;
+      const canWriteDir = dir ? await verifyDirPermission(dir, false).catch(() => false) : false;
+      for (const img of target.images) {
+        await deleteBlobFromIdb(img.id);
+        revokeBlobUrl(img.id);
+        if (canWriteDir && dir) {
+          await removeImageFromDirectory(dir, img.fileName);
+        }
+      }
+      const nextFaces = manifest.faces.filter((f) => f.id !== faceId);
+      const nextPairings = manifest.pairings.filter((p) => p.faceId !== faceId);
+      await persistManifest({
+        ...manifest,
+        isSample: false,
+        faces: nextFaces,
+        pairings: nextPairings,
+      });
+      showToast(`已删除「${target.name}」`);
+    },
+    [manifest, persistManifest, revokeBlobUrl, showToast]
+  );
+
+  // ---------------- Skills CRUD ----------------
+
+  const saveSkill = useCallback(
+    async (
+      input: Omit<SkillAsset, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }
+    ): Promise<SkillAsset> => {
+      const now = new Date().toISOString();
+      const skillId = input.id || uid('skill');
+      const existing = manifest.skills.find((s) => s.id === skillId);
+      const nextSkill: SkillAsset = {
+        id: skillId,
+        name: input.name.trim(),
+        category: input.category.trim() || '工作流模板',
+        model: input.model,
+        tags: input.tags,
+        content: input.content,
+        notes: input.notes.trim(),
+        favorite: input.favorite,
+        createdAt: existing?.createdAt || now,
+        updatedAt: now,
+      };
+
+      const nextSkills = existing
+        ? manifest.skills.map((s) => (s.id === skillId ? nextSkill : s))
+        : [nextSkill, ...manifest.skills];
+      const nextCategories = manifest.skillCategories.includes(nextSkill.category)
+        ? manifest.skillCategories
+        : [...manifest.skillCategories, nextSkill.category];
+
+      const dir = dirHandleRef.current;
+      if (dir && (await verifyDirPermission(dir, false).catch(() => false))) {
+        await writeSkillToDirectory(dir, nextSkill).catch(() => {});
+      }
+
+      await persistManifest({
+        ...manifest,
+        isSample: false,
+        skillCategories: nextCategories,
+        skills: nextSkills,
+      });
+      showToast(existing ? `已保存「${nextSkill.name}」` : `已创建「${nextSkill.name}」`);
+      return nextSkill;
+    },
+    [manifest, persistManifest, showToast]
+  );
+
+  const toggleSkillFavorite = useCallback(
+    async (skillId: string) => {
+      const nextSkills = manifest.skills.map((s) =>
+        s.id === skillId ? { ...s, favorite: !s.favorite, updatedAt: new Date().toISOString() } : s
+      );
+      await persistManifest({ ...manifest, skills: nextSkills });
+    },
+    [manifest, persistManifest]
+  );
+
+  const deleteSkill = useCallback(
+    async (skillId: string) => {
+      const target = manifest.skills.find((s) => s.id === skillId);
+      if (!target) return;
+      const dir = dirHandleRef.current;
+      if (dir && (await verifyDirPermission(dir, false).catch(() => false))) {
+        await removeSkillFromDirectory(dir, skillId).catch(() => {});
+      }
+      const nextSkills = manifest.skills.filter((s) => s.id !== skillId);
+      const nextPairings = manifest.pairings
+        .map((p) => ({
+          ...p,
+          skillIds: p.skillIds.filter((id) => id !== skillId),
+        }))
+        .filter((p) => p.skillIds.length > 0);
+      await persistManifest({
+        ...manifest,
+        isSample: false,
+        skills: nextSkills,
+        pairings: nextPairings,
+      });
+      showToast(`已删除「${target.name}」`);
+    },
+    [manifest, persistManifest, showToast]
+  );
+
+  const addSkillCategory = useCallback(
+    async (categoryName: string) => {
+      const clean = categoryName.trim();
+      if (!clean) return;
+      if (manifest.skillCategories.includes(clean)) {
+        showToast('该分类已存在');
+        return;
+      }
+      await persistManifest({
+        ...manifest,
+        skillCategories: [...manifest.skillCategories, clean],
+      });
+      showToast(`已新增分类「${clean}」`);
+    },
+    [manifest, persistManifest, showToast]
+  );
+
+  const removeSkillCategory = useCallback(
+    async (categoryName: string) => {
+      const usedCount = manifest.skills.filter((s) => s.category === categoryName).length;
+      if (usedCount > 0) {
+        showToast(`还有 ${usedCount} 条 Skill 使用该分类，请先调整归类`, 'error');
+        return;
+      }
+      await persistManifest({
+        ...manifest,
+        skillCategories: manifest.skillCategories.filter((c) => c !== categoryName),
+      });
+      showToast(`已移除分类「${categoryName}」`);
+    },
+    [manifest, persistManifest, showToast]
+  );
+
+  // ---------------- Pairings CRUD ----------------
+
+  const savePairing = useCallback(
+    async (
+      input: Omit<PairingAsset, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }
+    ): Promise<PairingAsset> => {
+      const now = new Date().toISOString();
+      const pairId = input.id || uid('pair');
+      const existing = manifest.pairings.find((p) => p.id === pairId);
+      const nextPair: PairingAsset = {
+        id: pairId,
+        name: input.name.trim(),
+        faceId: input.faceId,
+        skillIds: Array.from(new Set(input.skillIds)),
+        notes: input.notes.trim(),
+        favorite: input.favorite,
+        createdAt: existing?.createdAt || now,
+        updatedAt: now,
+      };
+      const nextPairings = existing
+        ? manifest.pairings.map((p) => (p.id === pairId ? nextPair : p))
+        : [nextPair, ...manifest.pairings];
+      await persistManifest({
+        ...manifest,
+        isSample: false,
+        pairings: nextPairings,
+      });
+      showToast(existing ? '已更新配对组合' : '已收藏配对组合');
+      return nextPair;
+    },
+    [manifest, persistManifest, showToast]
+  );
+
+  const togglePairingFavorite = useCallback(
+    async (pairId: string) => {
+      const nextPairings = manifest.pairings.map((p) =>
+        p.id === pairId ? { ...p, favorite: !p.favorite, updatedAt: new Date().toISOString() } : p
+      );
+      await persistManifest({ ...manifest, pairings: nextPairings });
+    },
+    [manifest, persistManifest]
+  );
+
+  const deletePairing = useCallback(
+    async (pairId: string) => {
+      const nextPairings = manifest.pairings.filter((p) => p.id !== pairId);
+      await persistManifest({ ...manifest, isSample: false, pairings: nextPairings });
+      showToast('已删除配对组合');
+    },
+    [manifest, persistManifest, showToast]
+  );
+
+  const copyText = useCallback(
+    async (text: string, label = '已复制到剪贴板') => {
+      if (!text.trim()) {
+        showToast('暂无可复制内容', 'error');
+        return false;
+      }
+      const ok = await copyToClipboard(text);
+      if (ok) {
+        showToast(label);
+      } else {
+        showToast('复制失败，请手动选中复制', 'error');
+      }
+      return ok;
+    },
+    [showToast]
+  );
+
+  const quickImportDroppedFiles = useCallback(
+    async (files: File[]) => {
+      if (files.length === 0) return { facesAdded: 0, skillsAdded: 0 };
+
+      // If user dropped a single .zip or vault.json backup, restore it cleanly
+      const backupFile = files.find(
+        (f) => f.name.toLowerCase().endsWith('.zip') || f.name.toLowerCase().endsWith('.json')
+      );
+      if (backupFile && files.length === 1) {
+        await importBackupFile(backupFile, 'merge');
+        return { facesAdded: 0, skillsAdded: 0 };
+      }
+
+      const dir = dirHandleRef.current;
+      const canWriteDir = dir ? await verifyDirPermission(dir, false).catch(() => false) : false;
+      const now = new Date().toISOString();
+
+      const addedFaces: FaceAsset[] = [];
+      const addedSkills: SkillAsset[] = [];
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        if (isImageFileName(file.name) || file.type.startsWith('image/')) {
+          const imgId = uid('img');
+          const ext = getExtension(file.name, 'jpg');
+          const stem = sanitizeFileName(file.name.replace(/\.[^.]+$/, ''), 'face');
+          const displayName = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || file.name;
+          const fileName = `${stem}_${Date.now().toString(36)}_${i + 1}.${ext}`;
+
+          await saveBlobToIdb(imgId, file);
+          registerBlobUrl(imgId, file);
+          if (canWriteDir && dir) {
+            await writeImageToDirectory(dir, fileName, file);
+          }
+          addedFaces.push(
+            createFaceFromImageFile(
+              fileName,
+              imgId,
+              displayName,
+              canWriteDir ? 'fs' : 'blob',
+              '拖入导入'
+            )
+          );
+        } else if (isSkillFileName(file.name)) {
+          const text = await file.text();
+          const parsed = parseSkillFromMarkdown(text, file.name);
+          const skill: SkillAsset = {
+            id: parsed.id || uid('skill'),
+            name: parsed.name,
+            category: parsed.category || '工作流模板',
+            model: parsed.model || '通用',
+            tags: parsed.tags || [],
+            content: parsed.content,
+            notes: parsed.notes || '',
+            favorite: Boolean(parsed.favorite),
+            createdAt: parsed.updatedAt || now,
+            updatedAt: parsed.updatedAt || now,
+          };
+          if (canWriteDir && dir) {
+            await writeSkillToDirectory(dir, skill).catch(() => {});
+          }
+          addedSkills.push(skill);
+        }
+      }
+
+      if (addedFaces.length === 0 && addedSkills.length === 0) {
+        showToast('未识别到可导入的图片、Skill (.md/.txt) 或备份包', 'error');
+        return { facesAdded: 0, skillsAdded: 0 };
+      }
+
+      const nextBase = manifest.isSample
+        ? { ...manifest, isSample: false, faces: [], skills: [], pairings: [] }
+        : manifest;
+
+      await persistManifest({
+        ...nextBase,
+        isSample: false,
+        faces: [...addedFaces, ...nextBase.faces],
+        skills: [...addedSkills, ...nextBase.skills],
+      });
+
+      const parts: string[] = [];
+      if (addedFaces.length > 0) parts.push(`${addedFaces.length} 张脸图`);
+      if (addedSkills.length > 0) parts.push(`${addedSkills.length} 条 Skill`);
+      showToast(
+        canWriteDir
+          ? `已导入并写入本地目录：${parts.join('、')}`
+          : `已导入 ${parts.join('、')}`
+      );
+      return { facesAdded: addedFaces.length, skillsAdded: addedSkills.length };
+    },
+    [importBackupFile, manifest, persistManifest, registerBlobUrl, showToast]
+  );
+
+  return {
+    ready,
+    manifest,
+    syncState,
+    toast,
+    getImageUrl,
+    copyText,
+    showToast,
+    connectDirectory,
+    reconnectDirectory,
+    refreshFromDirectory,
+    pushCurrentToDirectory,
+    disconnectDirectory,
+    importFolderFiles,
+    quickImportDroppedFiles,
+    exportZipBackup,
+    exportJsonIndex,
+    importBackupFile,
+    loadSampleVault,
+    clearAllAssets,
+    saveFace,
+    addRefImageToFace,
+    setFaceCoverImage,
+    removeFaceImage,
+    toggleFaceFavorite,
+    deleteFace,
+    saveSkill,
+    toggleSkillFavorite,
+    deleteSkill,
+    addSkillCategory,
+    removeSkillCategory,
+    savePairing,
+    togglePairingFavorite,
+    deletePairing,
+  };
+}

@@ -1,0 +1,28 @@
+appId: com.h3vault.desktop
+productName: H3 Vault
+copyright: Copyright © 2026 H3 Vault
+directories:
+  output: release
+files:
+  - main.cjs
+  - dist/**/*
+  - assets/**/*
+  - package.json
+win:
+  icon: assets/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: H3 Vault
+  artifactName: H3-Vault-Setup-${version}.exe
+portable:
+  artifactName: H3-Vault-Portable-${version}.exe
