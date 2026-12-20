@@ -752,6 +752,92 @@ export function useVault() {
 
   // ---------------- Faces CRUD ----------------
 
+  // Helper: pick existing subfolder if any, otherwise derive clean folder slug from asset name
+  const resolveFolderSlug = useCallback((images: FaceImage[], name: string): string => {
+    for (const img of images) {
+      const { dir: subDir } = splitFilePath(img.fileName);
+      if (subDir) {
+        return subDir.replace(/\/+$/, '');
+      }
+    }
+    return sanitizeFileName(name, `group_${Date.now().toString(36)}`);
+  }, []);
+
+  // Helper: move any root-level images of a multi-image card into faces/<folderSlug>/
+  const moveImagesIntoFolder = useCallback(
+    async (
+      images: FaceImage[],
+      folderSlug: string,
+      excludeFaceId: string,
+      dir: FileSystemDirectoryHandleLike | null,
+      canWriteDir: boolean
+    ): Promise<{ movedImages: FaceImage[]; takenPaths: Set<string>; movedAny: boolean }> => {
+      const takenPaths = new Set<string>();
+      for (const f of manifest.faces) {
+        if (f.id === excludeFaceId) continue;
+        for (const other of f.images) {
+          takenPaths.add(other.fileName.replace(/\\/g, '/').toLowerCase());
+        }
+      }
+
+      let movedAny = false;
+      const movedImages: FaceImage[] = [];
+      for (const img of images) {
+        const { dir: existingDir, stem, ext } = splitFilePath(img.fileName);
+        const normalizedOld = img.fileName.replace(/\\/g, '/');
+        const targetPrefix = `${folderSlug}/`;
+        if (existingDir === targetPrefix) {
+          takenPaths.add(normalizedOld.toLowerCase());
+          movedImages.push(img);
+          continue;
+        }
+
+        let nextFileName = `${folderSlug}/${stem}${ext}`;
+        let counter = 2;
+        while (takenPaths.has(nextFileName.toLowerCase())) {
+          nextFileName = `${folderSlug}/${stem}_${counter}${ext}`;
+          counter += 1;
+        }
+
+        if (canWriteDir && dir && normalizedOld !== nextFileName) {
+          try {
+            const blob = await getBlobForImage(img);
+            if (blob) {
+              await writeImageToDirectory(dir, nextFileName, blob);
+              await removeImageFromDirectory(dir, img.fileName);
+              takenPaths.add(nextFileName.toLowerCase());
+              movedAny = true;
+              movedImages.push({
+                ...img,
+                fileName: nextFileName,
+                source: 'fs',
+              });
+              continue;
+            }
+            // Could not read original blob — keep existing path untouched
+            takenPaths.add(normalizedOld.toLowerCase());
+            movedImages.push(img);
+            continue;
+          } catch {
+            takenPaths.add(normalizedOld.toLowerCase());
+            movedImages.push(img);
+            continue;
+          }
+        }
+
+        takenPaths.add(nextFileName.toLowerCase());
+        movedAny = true;
+        movedImages.push({
+          ...img,
+          fileName: nextFileName,
+        });
+      }
+
+      return { movedImages, takenPaths, movedAny };
+    },
+    [getBlobForImage, manifest.faces]
+  );
+
   const saveFace = useCallback(
     async (input: SaveFaceInput): Promise<FaceAsset> => {
       const now = new Date().toISOString();
@@ -770,12 +856,53 @@ export function useVault() {
         }
       }
 
+      const totalCount = input.existingImages.length + input.newFiles.length;
+      const hasExistingFolder = input.existingImages.some((i) => Boolean(splitFilePath(i.fileName).dir));
+      const shouldUseFolder = totalCount >= 2 || hasExistingFolder;
+      const folderSlug = shouldUseFolder
+        ? resolveFolderSlug(input.existingImages, input.name)
+        : '';
+
+      let preparedExisting = input.existingImages;
+      const takenPaths = new Set<string>();
+      for (const f of manifest.faces) {
+        if (f.id === faceId) continue;
+        for (const other of f.images) {
+          takenPaths.add(other.fileName.replace(/\\/g, '/').toLowerCase());
+        }
+      }
+
+      if (shouldUseFolder && input.existingImages.length > 0) {
+        const res = await moveImagesIntoFolder(
+          input.existingImages,
+          folderSlug,
+          faceId,
+          dir,
+          canWriteDir
+        );
+        preparedExisting = res.movedImages;
+        for (const p of res.takenPaths) takenPaths.add(p);
+      }
+
       const uploadedImages: FaceImage[] = [];
+      const baseSlug = sanitizeFileName(input.name, 'ref');
       for (let i = 0; i < input.newFiles.length; i++) {
         const { file, label, isCover } = input.newFiles[i];
         const imgId = uid('img');
         const ext = getExtension(file.name, 'jpg');
-        const fileName = `${sanitizeFileName(input.name, 'face')}_${Date.now().toString(36)}_${i + 1}.${ext}`;
+        const fileStem = `${baseSlug}_${Date.now().toString(36)}_${i + 1}`;
+        let fileName = shouldUseFolder
+          ? `${folderSlug}/${fileStem}.${ext}`
+          : `${fileStem}.${ext}`;
+        let counter = 2;
+        while (takenPaths.has(fileName.toLowerCase())) {
+          fileName = shouldUseFolder
+            ? `${folderSlug}/${fileStem}_${counter}.${ext}`
+            : `${fileStem}_${counter}.${ext}`;
+          counter += 1;
+        }
+        takenPaths.add(fileName.toLowerCase());
+
         await saveBlobToIdb(imgId, file);
         registerBlobUrl(imgId, file);
         if (canWriteDir && dir) {
@@ -784,7 +911,7 @@ export function useVault() {
         uploadedImages.push({
           id: imgId,
           fileName,
-          label: label.trim() || `参考图 ${input.existingImages.length + i + 1}`,
+          label: label.trim() || `参考图 ${preparedExisting.length + i + 1}`,
           isCover,
           sizeBytes: file.size,
           source: canWriteDir ? 'fs' : 'blob',
@@ -792,7 +919,7 @@ export function useVault() {
         });
       }
 
-      const combinedImages = [...input.existingImages, ...uploadedImages];
+      const combinedImages = [...preparedExisting, ...uploadedImages];
       // Ensure exactly one cover if images exist
       if (combinedImages.length > 0 && !combinedImages.some((img) => img.isCover)) {
         combinedImages[0] = { ...combinedImages[0], isCover: true };
@@ -826,7 +953,7 @@ export function useVault() {
       showToast(existing ? `已更新「${nextFace.name}」` : `已添加「${nextFace.name}」`);
       return nextFace;
     },
-    [manifest, persistManifest, registerBlobUrl, revokeBlobUrl, showToast]
+    [manifest, moveImagesIntoFolder, persistManifest, registerBlobUrl, resolveFolderSlug, revokeBlobUrl, showToast]
   );
 
   const addRefImageToFace = useCallback(
@@ -837,12 +964,52 @@ export function useVault() {
       const dir = dirHandleRef.current;
       const canWriteDir = dir ? await verifyDirPermission(dir, false).catch(() => false) : false;
 
+      const totalCount = target.images.length + files.length;
+      const hasExistingFolder = target.images.some((i) => Boolean(splitFilePath(i.fileName).dir));
+      const shouldUseFolder = totalCount >= 2 || hasExistingFolder;
+      const folderSlug = shouldUseFolder ? resolveFolderSlug(target.images, target.name) : '';
+
+      let preparedExisting = target.images;
+      const takenPaths = new Set<string>();
+      for (const f of manifest.faces) {
+        if (f.id === faceId) continue;
+        for (const other of f.images) {
+          takenPaths.add(other.fileName.replace(/\\/g, '/').toLowerCase());
+        }
+      }
+
+      if (shouldUseFolder && target.images.length > 0) {
+        const res = await moveImagesIntoFolder(
+          target.images,
+          folderSlug,
+          faceId,
+          dir,
+          canWriteDir
+        );
+        preparedExisting = res.movedImages;
+        for (const p of res.takenPaths) takenPaths.add(p);
+      }
+
       const added: FaceImage[] = [];
+      const baseSlug = sanitizeFileName(target.name, 'ref');
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
         const imgId = uid('img');
         const ext = getExtension(file.name, 'jpg');
-        const fileName = `${sanitizeFileName(target.name, 'face')}_${Date.now().toString(36)}_${i + 1}.${ext}`;
+        const origStem = sanitizeFileName(file.name.replace(/\.[^.]+$/, ''), '');
+        const fileStem = origStem && origStem.length >= 2 ? origStem : `${baseSlug}_${Date.now().toString(36)}_${i + 1}`;
+        let fileName = shouldUseFolder
+          ? `${folderSlug}/${fileStem}.${ext}`
+          : `${fileStem}.${ext}`;
+        let counter = 2;
+        while (takenPaths.has(fileName.toLowerCase())) {
+          fileName = shouldUseFolder
+            ? `${folderSlug}/${fileStem}_${counter}.${ext}`
+            : `${fileStem}_${counter}.${ext}`;
+          counter += 1;
+        }
+        takenPaths.add(fileName.toLowerCase());
+
         await saveBlobToIdb(imgId, file);
         registerBlobUrl(imgId, file);
         if (canWriteDir && dir) {
@@ -851,8 +1018,8 @@ export function useVault() {
         added.push({
           id: imgId,
           fileName,
-          label: file.name.replace(/\.[^.]+$/, '') || `参考图 ${target.images.length + i + 1}`,
-          isCover: target.images.length === 0 && i === 0,
+          label: file.name.replace(/\.[^.]+$/, '') || `参考图 ${preparedExisting.length + i + 1}`,
+          isCover: preparedExisting.length === 0 && i === 0,
           sizeBytes: file.size,
           source: canWriteDir ? 'fs' : 'blob',
           addedAt: now,
@@ -860,12 +1027,20 @@ export function useVault() {
       }
 
       const nextFaces = manifest.faces.map((f) =>
-        f.id === faceId ? { ...f, images: [...f.images, ...added], updatedAt: now } : f
+        f.id === faceId
+          ? { ...f, images: [...preparedExisting, ...added], updatedAt: now }
+          : f
       );
       await persistManifest({ ...manifest, isSample: false, faces: nextFaces });
-      showToast(`已新增 ${added.length} 张参考图`);
+      showToast(
+        shouldUseFolder && canWriteDir
+          ? `已新增 ${added.length} 张参考图并归入「faces/${folderSlug}/」`
+          : shouldUseFolder
+            ? `已新增 ${added.length} 张参考图（归组于「${folderSlug}/」）`
+            : `已新增 ${added.length} 张参考图`
+      );
     },
-    [manifest, persistManifest, registerBlobUrl, showToast]
+    [manifest, moveImagesIntoFolder, persistManifest, registerBlobUrl, resolveFolderSlug, showToast]
   );
 
   const setFaceCoverImage = useCallback(
